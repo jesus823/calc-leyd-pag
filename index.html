@@ -639,7 +639,7 @@
 
 
           <td><textarea></textarea></td>
-         <td style="border: 3px solid;">Fredy</td>
+          <td style="border: 3px solid;">Fredy</td>
           <td style="border: 3px solid;"><input type="tel" class="cantidad2"
               style=" font-size: 17px; font-weight: bold; width: 100px; height: 25px;text-align: center;"
               oninput="formatearMiles(this)"></td>
@@ -1961,6 +1961,16 @@
               if (textarea && !textarea.classList.contains("etiqueta-grande")) {
                 textarea.readOnly = true;
                 textarea.classList.add("celda-bloqueada");
+              }
+            }
+
+            // Columna 3 (Sumar a la Venta / Gastos): bloqueada por defecto, solo se edita en Modo Edición
+            if (numColumna === 3) {
+              const taCol3 = celda.querySelector("textarea");
+              if (taCol3 && !taCol3.classList.contains("etiqueta-grande")) {
+                if (typeof inyectarEstilosEdicionTextos === 'function') inyectarEstilosEdicionTextos();
+                taCol3.readOnly = true;
+                taCol3.classList.add("texto-fijo-editado");
               }
             }
 
@@ -5662,148 +5672,148 @@
     }
 
 
-   
+
   </script>
 
 
-<script>
-  const CLAVE_TEXTOS_EDITADOS = 'textosEditadosCeldas';
-  const IDS_CON_FORMULA = ['sobra', 'resul', 'suma-total', 'total-general-bilteles', 'total-general-monedas'];
-  let modoEdicionTextosActivo = false;
-  let snapshotEdicionTextos = [];
+  <script>
+    const CLAVE_TEXTOS_EDITADOS = 'textosEditadosCeldas';
+    const IDS_CON_FORMULA = ['sobra', 'resul', 'suma-total', 'total-general-bilteles', 'total-general-monedas'];
+    let modoEdicionTextosActivo = false;
+    let snapshotEdicionTextos = [];
 
-  function leerTextosEditados() {
-    try { return JSON.parse(localStorage.getItem(CLAVE_TEXTOS_EDITADOS)) || {}; }
-    catch (e) { return {}; }
-  }
-
-  function claveCeldaEditable(celda) {
-    return celda.parentElement.rowIndex + '-' + celda.cellIndex;
-  }
-
-  function leerValorEditable(celda, textarea) {
-    return textarea ? textarea.value.trim() : celda.textContent.replace(/\s+/g, ' ').trim();
-  }
-
-  function obtenerElementosEditables() {
-    const guardados = leerTextosEditados();
-    const lista = [];
-
-    document.querySelectorAll('#miTabla th, #miTabla td').forEach(celda => {
-      if (celda.id && IDS_CON_FORMULA.includes(celda.id)) return;
-      const clases = Array.from(celda.classList);
-      if (clases.some(c => c.startsWith('resultado') || /^r\d+$/.test(c) || c === 'valor-fijo')) return;
-
-      if (celda.children.length === 0) {
-        if (celda.tagName === 'TH' && celda.textContent.trim() === '' && !(claveCeldaEditable(celda) in guardados)) return;
-        lista.push({ celda, textarea: null });
-        return;
-      }
-
-      if (celda.children.length === 1 && celda.children[0].tagName === 'TEXTAREA') {
-        const ta = celda.children[0];
-        if (ta.classList.contains('etiqueta-grande')) {
-          lista.push({ celda, textarea: ta });
-        } else if (celda.tagName === 'TD' && celda.cellIndex === 2 &&
-          celda.nextElementSibling && celda.nextElementSibling.querySelector('input.cantidad2')) {
-          lista.push({ celda, textarea: ta });
-        }
-      }
-    });
-    return lista;
-  }
-
-  function marcarTextareaFijo(textarea, fijo) {
-    if (textarea.classList.contains('etiqueta-grande')) return;
-    textarea.readOnly = fijo;
-    textarea.classList.toggle('texto-fijo-editado', fijo);
-  }
-
-  function aplicarTextosEditados() {
-    const guardados = leerTextosEditados();
-    if (Object.keys(guardados).length === 0) return;
-    inyectarEstilosEdicionTextos();
-
-    obtenerElementosEditables().forEach(({ celda, textarea }) => {
-      const clave = claveCeldaEditable(celda);
-      if (!(clave in guardados)) return;
-      if (textarea) {
-        textarea.value = guardados[clave];
-        marcarTextareaFijo(textarea, guardados[clave] !== '');
-      }
-      else celda.textContent = guardados[clave];
-    });
-  }
-
-  async function guardarTextosEnSupabase(cambios) {
-    try {
-      const ahora = new Date().toISOString();
-      const subir = cambios
-        .filter(c => !(c.textarea && c.nuevo === ''))
-        .map(c => ({ clave: c.clave, valor: c.nuevo, actualizado_en: ahora }));
-      const borrar = cambios
-        .filter(c => c.textarea && c.nuevo === '')
-        .map(c => c.clave);
-
-      if (subir.length > 0) {
-        const { error } = await supabaseClient
-          .from('textos_celdas')
-          .upsert(subir, { onConflict: 'clave' });
-        if (error) throw error;
-      }
-      if (borrar.length > 0) {
-        const { error } = await supabaseClient
-          .from('textos_celdas')
-          .delete()
-          .in('clave', borrar);
-        if (error) throw error;
-      }
-      return true;
-    } catch (err) {
-      console.error('Error guardando textos_celdas:', err);
-      return false;
+    function leerTextosEditados() {
+      try { return JSON.parse(localStorage.getItem(CLAVE_TEXTOS_EDITADOS)) || {}; }
+      catch (e) { return {}; }
     }
-  }
 
-  async function sincronizarTextosDesdeSupabase() {
-    try {
-      const { data, error } = await supabaseClient
-        .from('textos_celdas')
-        .select('clave, valor');
+    function claveCeldaEditable(celda) {
+      return celda.parentElement.rowIndex + '-' + celda.cellIndex;
+    }
 
-      if (error || !data) {
-        console.error('Error cargando textos_celdas:', error);
-        return;
-      }
+    function leerValorEditable(celda, textarea) {
+      return textarea ? textarea.value.trim() : celda.textContent.replace(/\s+/g, ' ').trim();
+    }
 
-      if (data.length === 0) {
-        const local = leerTextosEditados();
-        const claves = Object.keys(local);
-        if (claves.length > 0) {
-          const ahora = new Date().toISOString();
-          await supabaseClient
+    function obtenerElementosEditables() {
+      const guardados = leerTextosEditados();
+      const lista = [];
+
+      document.querySelectorAll('#miTabla th, #miTabla td').forEach(celda => {
+        if (celda.id && IDS_CON_FORMULA.includes(celda.id)) return;
+        const clases = Array.from(celda.classList);
+        if (clases.some(c => c.startsWith('resultado') || /^r\d+$/.test(c) || c === 'valor-fijo')) return;
+
+        if (celda.children.length === 0) {
+          if (celda.tagName === 'TH' && celda.textContent.trim() === '' && !(claveCeldaEditable(celda) in guardados)) return;
+          lista.push({ celda, textarea: null });
+          return;
+        }
+
+        if (celda.children.length === 1 && celda.children[0].tagName === 'TEXTAREA') {
+          const ta = celda.children[0];
+          if (ta.classList.contains('etiqueta-grande')) {
+            lista.push({ celda, textarea: ta });
+          } else if (celda.tagName === 'TD' && celda.cellIndex === 2 &&
+            celda.nextElementSibling && celda.nextElementSibling.querySelector('input.cantidad2')) {
+            lista.push({ celda, textarea: ta });
+          }
+        }
+      });
+      return lista;
+    }
+
+    function marcarTextareaFijo(textarea, fijo) {
+      if (textarea.classList.contains('etiqueta-grande')) return;
+      textarea.readOnly = fijo;
+      textarea.classList.toggle('texto-fijo-editado', fijo);
+    }
+
+    function aplicarTextosEditados() {
+      const guardados = leerTextosEditados();
+      if (Object.keys(guardados).length === 0) return;
+      inyectarEstilosEdicionTextos();
+
+      obtenerElementosEditables().forEach(({ celda, textarea }) => {
+        const clave = claveCeldaEditable(celda);
+        if (!(clave in guardados)) return;
+        if (textarea) {
+          textarea.value = guardados[clave];
+          marcarTextareaFijo(textarea, true);
+        }
+        else celda.textContent = guardados[clave];
+      });
+    }
+
+    async function guardarTextosEnSupabase(cambios) {
+      try {
+        const ahora = new Date().toISOString();
+        const subir = cambios
+          .filter(c => !(c.textarea && c.nuevo === ''))
+          .map(c => ({ clave: c.clave, valor: c.nuevo, actualizado_en: ahora }));
+        const borrar = cambios
+          .filter(c => c.textarea && c.nuevo === '')
+          .map(c => c.clave);
+
+        if (subir.length > 0) {
+          const { error } = await supabaseClient
             .from('textos_celdas')
-            .upsert(claves.map(k => ({ clave: k, valor: local[k], actualizado_en: ahora })), { onConflict: 'clave' });
+            .upsert(subir, { onConflict: 'clave' });
+          if (error) throw error;
         }
-        return;
+        if (borrar.length > 0) {
+          const { error } = await supabaseClient
+            .from('textos_celdas')
+            .delete()
+            .in('clave', borrar);
+          if (error) throw error;
+        }
+        return true;
+      } catch (err) {
+        console.error('Error guardando textos_celdas:', err);
+        return false;
       }
-
-      if (modoEdicionTextosActivo) return;
-
-      const mapa = {};
-      data.forEach(f => { mapa[f.clave] = f.valor ?? ''; });
-      localStorage.setItem(CLAVE_TEXTOS_EDITADOS, JSON.stringify(mapa));
-      aplicarTextosEditados();
-    } catch (err) {
-      console.error('Error sincronizando textos_celdas:', err);
     }
-  }
 
-  function inyectarEstilosEdicionTextos() {
-    if (document.getElementById('estilosEdicionTextos')) return;
-    const st = document.createElement('style');
-    st.id = 'estilosEdicionTextos';
-    st.textContent = `
+    async function sincronizarTextosDesdeSupabase() {
+      try {
+        const { data, error } = await supabaseClient
+          .from('textos_celdas')
+          .select('clave, valor');
+
+        if (error || !data) {
+          console.error('Error cargando textos_celdas:', error);
+          return;
+        }
+
+        if (data.length === 0) {
+          const local = leerTextosEditados();
+          const claves = Object.keys(local);
+          if (claves.length > 0) {
+            const ahora = new Date().toISOString();
+            await supabaseClient
+              .from('textos_celdas')
+              .upsert(claves.map(k => ({ clave: k, valor: local[k], actualizado_en: ahora })), { onConflict: 'clave' });
+          }
+          return;
+        }
+
+        if (modoEdicionTextosActivo) return;
+
+        const mapa = {};
+        data.forEach(f => { mapa[f.clave] = f.valor ?? ''; });
+        localStorage.setItem(CLAVE_TEXTOS_EDITADOS, JSON.stringify(mapa));
+        aplicarTextosEditados();
+      } catch (err) {
+        console.error('Error sincronizando textos_celdas:', err);
+      }
+    }
+
+    function inyectarEstilosEdicionTextos() {
+      if (document.getElementById('estilosEdicionTextos')) return;
+      const st = document.createElement('style');
+      st.id = 'estilosEdicionTextos';
+      st.textContent = `
       .celda-editando-texto {
         outline: 3px dashed #FFC107 !important;
         outline-offset: -3px;
@@ -5818,147 +5828,148 @@
         user-select: none;
       }
     `;
-    document.head.appendChild(st);
-  }
+      document.head.appendChild(st);
+    }
 
-  function bloquearEnterEdicion(e) {
-    if (e.key === 'Enter') e.preventDefault();
-  }
+    function bloquearEnterEdicion(e) {
+      if (e.key === 'Enter') e.preventDefault();
+    }
 
-  function pegarSoloTextoEdicion(e) {
-    e.preventDefault();
-    const texto = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' ');
-    document.execCommand('insertText', false, texto);
-  }
+    function pegarSoloTextoEdicion(e) {
+      e.preventDefault();
+      const texto = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' ');
+      document.execCommand('insertText', false, texto);
+    }
 
-  function activarModoEdicionTextos() {
-    if (modoEdicionTextosActivo) return;
-    modoEdicionTextosActivo = true;
-    inyectarEstilosEdicionTextos();
+    function activarModoEdicionTextos() {
+      if (modoEdicionTextosActivo) return;
+      modoEdicionTextosActivo = true;
+      inyectarEstilosEdicionTextos();
 
-    snapshotEdicionTextos = obtenerElementosEditables().map(({ celda, textarea }) => {
-      const item = {
-        celda, textarea,
-        clave: claveCeldaEditable(celda),
-        original: leerValorEditable(celda, textarea),
-        eraReadOnly: textarea ? textarea.readOnly : false
-      };
+      snapshotEdicionTextos = obtenerElementosEditables().map(({ celda, textarea }) => {
+        const item = {
+          celda, textarea,
+          clave: claveCeldaEditable(celda),
+          original: leerValorEditable(celda, textarea),
+          eraReadOnly: textarea ? textarea.readOnly : false
+        };
 
-      if (textarea) {
-        textarea.readOnly = false;
-        textarea.classList.remove('texto-fijo-editado');
-        textarea.classList.add('celda-editando-texto');
-        textarea.addEventListener('keydown', bloquearEnterEdicion);
-      } else {
-        celda.contentEditable = 'true';
-        celda.classList.add('celda-editando-texto');
-        celda.addEventListener('keydown', bloquearEnterEdicion);
-        celda.addEventListener('paste', pegarSoloTextoEdicion);
-      }
-      return item;
-    });
+        if (textarea) {
+          textarea.readOnly = false;
+          textarea.classList.remove('texto-fijo-editado');
+          textarea.classList.add('celda-editando-texto');
+          textarea.addEventListener('keydown', bloquearEnterEdicion);
+        } else {
+          celda.contentEditable = 'true';
+          celda.classList.add('celda-editando-texto');
+          celda.addEventListener('keydown', bloquearEnterEdicion);
+          celda.addEventListener('paste', pegarSoloTextoEdicion);
+        }
+        return item;
+      });
 
-    const barra = document.createElement('div');
-    barra.id = 'barraEdicionTextos';
-    barra.style.cssText = 'position:fixed; bottom:14px; left:50%; transform:translateX(-50%); z-index:1000; display:flex; flex-direction:column; gap:10px; align-items:stretch; background:#1a1a1a; border:3px solid #FFC107; border-radius:14px; padding:10px 14px; box-shadow:0 6px 20px rgba(0,0,0,0.6); font-family:sans-serif;';
-    barra.innerHTML = `
+      const barra = document.createElement('div');
+      barra.id = 'barraEdicionTextos';
+      barra.style.cssText = 'position:fixed; bottom:14px; left:50%; transform:translateX(-50%); z-index:1000; display:flex; flex-direction:column; gap:10px; align-items:stretch; background:#1a1a1a; border:3px solid #FFC107; border-radius:14px; padding:10px 14px; box-shadow:0 6px 20px rgba(0,0,0,0.6); font-family:sans-serif;';
+      barra.innerHTML = `
       <div style="text-align:center; color:#FFC107; font-weight:bold; font-size:15px;">✏️ Modo edición</div>
       <div style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
         <button type="button" id="btnCancelarEdicionTextos" style="padding:10px 16px; border:none; border-radius:8px; background:linear-gradient(to right, #B71C1C, #FF7961); color:#fff; font-weight:bold; font-size:15px; cursor:pointer;">🚪 Salir</button>
         <button type="button" id="btnEditarLoteriasTextos" style="padding:10px 16px; border:none; border-radius:8px; background:linear-gradient(to right, #1565C0, #64B5F6); color:#fff; font-weight:bold; font-size:15px; cursor:pointer;">🎰 Editar Loterías</button>
-        <button type="button" id="btnGuardarEdicionTextos" style="visibility:hidden; padding:10px 16px; border:none; border-radius:8px; background:linear-gradient(to right, #2E7D32, #81C784); color:#fff; font-weight:bold; font-size:15px; cursor:pointer;">💾 Guardar cambios</button>
+        <button type="button" id="btnGuardarEdicionTextos" style="display:none; padding:10px 16px; border:none; border-radius:8px; background:linear-gradient(to right, #2E7D32, #81C784); color:#fff; font-weight:bold; font-size:15px; cursor:pointer;">💾 Guardar cambios</button>
       </div>
     `;
-    document.body.appendChild(barra);
+      document.body.appendChild(barra);
 
-    document.getElementById('btnGuardarEdicionTextos').addEventListener('click', guardarEdicionTextos);
-    document.getElementById('btnCancelarEdicionTextos').addEventListener('click', salirEdicionTextos);
-    document.getElementById('btnEditarLoteriasTextos').addEventListener('click', abrirEditorLoterias);
+      document.getElementById('btnGuardarEdicionTextos').addEventListener('click', guardarEdicionTextos);
+      document.getElementById('btnCancelarEdicionTextos').addEventListener('click', salirEdicionTextos);
+      document.getElementById('btnEditarLoteriasTextos').addEventListener('click', abrirEditorLoterias);
 
-    snapshotEdicionTextos.forEach(({ celda, textarea }) => {
-      (textarea || celda).addEventListener('input', actualizarVisibilidadGuardar);
-    });
-  }
-
-  function actualizarVisibilidadGuardar() {
-    const btn = document.getElementById('btnGuardarEdicionTextos');
-    if (!btn) return;
-    btn.style.visibility = calcularCambiosEdicionTextos().length > 0 ? 'visible' : 'hidden';
-  }
-
-  function calcularCambiosEdicionTextos() {
-    return snapshotEdicionTextos
-      .map(it => ({ ...it, nuevo: leerValorEditable(it.celda, it.textarea) }))
-      .filter(it => it.nuevo !== it.original);
-  }
-
-  function salirModoEdicionTextos() {
-    snapshotEdicionTextos.forEach(({ celda, textarea, eraReadOnly, clave }) => {
-      if (textarea) {
-        textarea.readOnly = eraReadOnly;
-        textarea.classList.remove('celda-editando-texto');
-        textarea.removeEventListener('keydown', bloquearEnterEdicion);
-      } else {
-        celda.contentEditable = 'false';
-        celda.removeAttribute('contenteditable');
-        celda.classList.remove('celda-editando-texto');
-        celda.removeEventListener('keydown', bloquearEnterEdicion);
-        celda.removeEventListener('paste', pegarSoloTextoEdicion);
-      }
-    });
-    snapshotEdicionTextos = [];
-    const barra = document.getElementById('barraEdicionTextos');
-    if (barra) barra.remove();
-    modoEdicionTextosActivo = false;
-  }
-
-  async function guardarEdicionTextos() {
-    const cambios = calcularCambiosEdicionTextos();
-
-    if (cambios.length === 0) {
-      await Swal.fire({ title: 'Sin cambios', text: 'No modificaste ningún texto.', icon: 'info' });
-      return;
-    }
-
-    const r = await Swal.fire({
-      title: '¿Guardar los cambios?',
-      text: `Se modificarán ${cambios.length} celda(s).`,
-      icon: 'question',
-      showCancelButton: true,
-      reverseButtons: true,
-      confirmButtonText: 'Aceptar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33'
-    });
-    if (!r.isConfirmed) return;
-
-    const guardados = leerTextosEditados();
-    cambios.forEach(c => {
-      if (c.textarea && c.nuevo === '') delete guardados[c.clave];
-      else guardados[c.clave] = c.nuevo;
-
-      if (!c.textarea) c.celda.textContent = c.nuevo;
-    });
-    localStorage.setItem(CLAVE_TEXTOS_EDITADOS, JSON.stringify(guardados));
-
-    salirModoEdicionTextos();
-
-    const okNube = await guardarTextosEnSupabase(cambios);
-    if (okNube) {
-      mostrarToastExito('Cambios guardados exitosamente');
-    } else {
-      await Swal.fire({
-        title: 'Guardado solo en este equipo',
-        text: 'No se pudo guardar en Supabase. Abre la consola (F12) para ver el error; probablemente falta una política RLS en textos_celdas.',
-        icon: 'warning'
+      snapshotEdicionTextos.forEach(({ celda, textarea }) => {
+        (textarea || celda).addEventListener('input', actualizarVisibilidadGuardar);
       });
     }
-  }
 
-  function filaLoteriaHTML(nombre = '') {
-    const n = String(nombre).replace(/"/g, '&quot;');
-    return `
+    function actualizarVisibilidadGuardar() {
+      const btn = document.getElementById('btnGuardarEdicionTextos');
+      if (!btn) return;
+      btn.style.display = calcularCambiosEdicionTextos().length > 0 ? '' : 'none';
+    }
+
+    function calcularCambiosEdicionTextos() {
+      return snapshotEdicionTextos
+        .map(it => ({ ...it, nuevo: leerValorEditable(it.celda, it.textarea) }))
+        .filter(it => it.nuevo !== it.original);
+    }
+
+    function salirModoEdicionTextos() {
+      snapshotEdicionTextos.forEach(({ celda, textarea, eraReadOnly, clave }) => {
+        if (textarea) {
+          textarea.readOnly = eraReadOnly;
+          textarea.classList.remove('celda-editando-texto');
+          if (eraReadOnly) textarea.classList.add('texto-fijo-editado');
+          textarea.removeEventListener('keydown', bloquearEnterEdicion);
+        } else {
+          celda.contentEditable = 'false';
+          celda.removeAttribute('contenteditable');
+          celda.classList.remove('celda-editando-texto');
+          celda.removeEventListener('keydown', bloquearEnterEdicion);
+          celda.removeEventListener('paste', pegarSoloTextoEdicion);
+        }
+      });
+      snapshotEdicionTextos = [];
+      const barra = document.getElementById('barraEdicionTextos');
+      if (barra) barra.remove();
+      modoEdicionTextosActivo = false;
+    }
+
+    async function guardarEdicionTextos() {
+      const cambios = calcularCambiosEdicionTextos();
+
+      if (cambios.length === 0) {
+        await Swal.fire({ title: 'Sin cambios', text: 'No modificaste ningún texto.', icon: 'info' });
+        return;
+      }
+
+      const r = await Swal.fire({
+        title: '¿Guardar los cambios?',
+        text: `Se modificarán ${cambios.length} celda(s).`,
+        icon: 'question',
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: 'Aceptar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33'
+      });
+      if (!r.isConfirmed) return;
+
+      const guardados = leerTextosEditados();
+      cambios.forEach(c => {
+        if (c.textarea && c.nuevo === '') delete guardados[c.clave];
+        else guardados[c.clave] = c.nuevo;
+
+        if (!c.textarea) c.celda.textContent = c.nuevo;
+      });
+      localStorage.setItem(CLAVE_TEXTOS_EDITADOS, JSON.stringify(guardados));
+
+      salirModoEdicionTextos();
+
+      const okNube = await guardarTextosEnSupabase(cambios);
+      if (okNube) {
+        mostrarToastExito('Cambios guardados exitosamente');
+      } else {
+        await Swal.fire({
+          title: 'Guardado solo en este equipo',
+          text: 'No se pudo guardar en Supabase. Abre la consola (F12) para ver el error; probablemente falta una política RLS en textos_celdas.',
+          icon: 'warning'
+        });
+      }
+    }
+
+    function filaLoteriaHTML(nombre = '') {
+      const n = String(nombre).replace(/"/g, '&quot;');
+      return `
       <div class="fila-loteria-edit" style="display:flex; gap:10px; margin-bottom:10px; align-items:center;">
         <span class="loteria-edit-numero" style="min-width:26px; text-align:right; font-size:13px; font-weight:bold; color:#777; user-select:none; pointer-events:none;"></span>
         <input type="text" class="loteria-edit-nombre" value="${n}"
@@ -5967,46 +5978,46 @@
         <button type="button" onclick="confirmarEliminarLoteriaFila(this)"
           style="width:34px; height:34px; border:none; border-radius:6px; background:linear-gradient(to right, #B71C1C, #FF7961); color:white; font-weight:bold; font-size:16px; cursor:pointer; flex-shrink:0;">✕</button>
       </div>`;
-  }
+    }
 
-  let loteriasOriginalesEdit = [];
+    let loteriasOriginalesEdit = [];
 
-  function leerLoteriasEditActuales() {
-    const lista = [];
-    document.querySelectorAll('#listaLoteriasEdit .loteria-edit-nombre').forEach(inp => {
-      const nombre = inp.value.replace(/\s+/g, ' ').trim();
-      if (nombre) lista.push(nombre);
-    });
-    return lista;
-  }
+    function leerLoteriasEditActuales() {
+      const lista = [];
+      document.querySelectorAll('#listaLoteriasEdit .loteria-edit-nombre').forEach(inp => {
+        const nombre = inp.value.replace(/\s+/g, ' ').trim();
+        if (nombre) lista.push(nombre);
+      });
+      return lista;
+    }
 
-  function actualizarBotonGuardarLoterias() {
-    const btn = Swal.getConfirmButton();
-    if (!btn) return;
-    const hayCambios = JSON.stringify(leerLoteriasEditActuales()) !== JSON.stringify(loteriasOriginalesEdit);
-    btn.innerHTML = hayCambios ? '💾 Guardar' : '🚪 Salir';
+    function actualizarBotonGuardarLoterias() {
+      const btn = Swal.getConfirmButton();
+      if (!btn) return;
+      const hayCambios = JSON.stringify(leerLoteriasEditActuales()) !== JSON.stringify(loteriasOriginalesEdit);
+      btn.innerHTML = hayCambios ? '💾 Guardar' : '🚪 Salir';
 
-    const btnCancelar = Swal.getCancelButton();
-    if (btnCancelar) btnCancelar.style.display = hayCambios ? '' : 'none';
-  }
+      const btnCancelar = Swal.getCancelButton();
+      if (btnCancelar) btnCancelar.style.display = hayCambios ? '' : 'none';
+    }
 
-  function renumerarLoteriasEdit() {
-    document.querySelectorAll('#listaLoteriasEdit .loteria-edit-numero').forEach((el, i) => {
-      el.textContent = (i + 1);
-    });
-  }
+    function renumerarLoteriasEdit() {
+      document.querySelectorAll('#listaLoteriasEdit .loteria-edit-numero').forEach((el, i) => {
+        el.textContent = (i + 1);
+      });
+    }
 
-  function confirmarEliminarLoteriaFila(boton) {
-    const fila = boton.closest('.fila-loteria-edit');
-    if (!fila) return;
-    if (document.getElementById('overlay-confirmar-loteria')) return;
+    function confirmarEliminarLoteriaFila(boton) {
+      const fila = boton.closest('.fila-loteria-edit');
+      if (!fila) return;
+      if (document.getElementById('overlay-confirmar-loteria')) return;
 
-    const nombre = fila.querySelector('.loteria-edit-nombre').value.trim();
-    const etiqueta = nombre ? `"${nombre}"` : 'esta fila vacía';
+      const nombre = fila.querySelector('.loteria-edit-nombre').value.trim();
+      const etiqueta = nombre ? `"${nombre}"` : 'esta fila vacía';
 
-    const overlay = document.createElement('div');
-    overlay.id = 'overlay-confirmar-loteria';
-    overlay.style.cssText = `
+      const overlay = document.createElement('div');
+      overlay.id = 'overlay-confirmar-loteria';
+      overlay.style.cssText = `
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(0,0,0,0.6);
@@ -6016,7 +6027,7 @@
       justify-content: center;
     `;
 
-    overlay.innerHTML = `
+      overlay.innerHTML = `
       <div style="background:#fff; border-radius:14px; padding:24px; width:90%; max-width:360px; box-shadow:0 10px 40px rgba(0,0,0,0.4); text-align:center; font-family:sans-serif;">
         <div style="font-size:42px; margin-bottom:8px;">⚠️</div>
         <h3 style="margin:0 0 10px; color:#333; font-size:18px;">¿Seguro que quieres eliminar ${etiqueta}?</h3>
@@ -6028,125 +6039,125 @@
       </div>
     `;
 
-    document.body.appendChild(overlay);
+      document.body.appendChild(overlay);
 
-    overlay.querySelector('#btn-cancelar-elim-loteria').addEventListener('click', () => overlay.remove());
-    overlay.querySelector('#btn-aceptar-elim-loteria').addEventListener('click', () => {
-      fila.remove();
-      overlay.remove();
-      renumerarLoteriasEdit();
-      actualizarBotonGuardarLoterias();
-      mostrarToastExito(nombre ? `Lotería "${nombre}" eliminada con éxito` : 'Fila vacía eliminada con éxito');
-    });
-  }
-
-  async function guardarTodasLasLoteriasSupabase(lista) {
-    const { error: errorBorrado } = await supabaseClient
-      .from('loterias_config')
-      .delete()
-      .not('nombre', 'is', null);
-
-    if (errorBorrado) {
-      console.error('Error borrando loterias_config:', errorBorrado);
-      return false;
+      overlay.querySelector('#btn-cancelar-elim-loteria').addEventListener('click', () => overlay.remove());
+      overlay.querySelector('#btn-aceptar-elim-loteria').addEventListener('click', () => {
+        fila.remove();
+        overlay.remove();
+        renumerarLoteriasEdit();
+        actualizarBotonGuardarLoterias();
+        mostrarToastExito(nombre ? `Lotería "${nombre}" eliminada con éxito` : 'Fila vacía eliminada con éxito');
+      });
     }
 
-    if (lista.length > 0) {
-      const filas = lista.map((nombre, index) => ({ nombre, orden: index }));
-      const { error: errorInsercion } = await supabaseClient
+    async function guardarTodasLasLoteriasSupabase(lista) {
+      const { error: errorBorrado } = await supabaseClient
         .from('loterias_config')
-        .insert(filas);
-      if (errorInsercion) {
-        console.error('Error insertando loterias_config:', errorInsercion);
+        .delete()
+        .not('nombre', 'is', null);
+
+      if (errorBorrado) {
+        console.error('Error borrando loterias_config:', errorBorrado);
         return false;
       }
+
+      if (lista.length > 0) {
+        const filas = lista.map((nombre, index) => ({ nombre, orden: index }));
+        const { error: errorInsercion } = await supabaseClient
+          .from('loterias_config')
+          .insert(filas);
+        if (errorInsercion) {
+          console.error('Error insertando loterias_config:', errorInsercion);
+          return false;
+        }
+      }
+      return true;
     }
-    return true;
-  }
 
-  async function abrirEditorLoterias() {
-    const filasHTML = loterias.map(n => filaLoteriaHTML(n)).join('');
+    async function abrirEditorLoterias() {
+      const filasHTML = loterias.map(n => filaLoteriaHTML(n)).join('');
 
-    const result = await Swal.fire({
-      title: '🎰 Editar Loterías',
-      html: `
+      const result = await Swal.fire({
+        title: '🎰 Editar Loterías',
+        html: `
         <div id="listaLoteriasEdit" style="max-height:450px; overflow-y:auto; text-align:left; padding-right:6px;">${filasHTML}</div>
         <button type="button" id="btnAgregarLoteriaEdit" style="margin-top:14px; width:100%; padding:10px; border:none; border-radius:6px; background:linear-gradient(to right, #2E7D32, #81C784); color:white; font-weight:bold; font-size:15px; cursor:pointer;">➕ Agregar Lotería</button>
       `,
-      width: '600px',
-      showCancelButton: true,
-      reverseButtons: true,
-      confirmButtonText: '💾 Guardar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      didOpen: () => {
-        renumerarLoteriasEdit();
-        loteriasOriginalesEdit = leerLoteriasEditActuales();
-        actualizarBotonGuardarLoterias();
-        document.getElementById('listaLoteriasEdit').addEventListener('input', actualizarBotonGuardarLoterias);
-        document.getElementById('btnAgregarLoteriaEdit').addEventListener('click', () => {
-          const cont = document.getElementById('listaLoteriasEdit');
-          cont.insertAdjacentHTML('beforeend', filaLoteriaHTML(''));
+        width: '600px',
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: '💾 Guardar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        didOpen: () => {
           renumerarLoteriasEdit();
+          loteriasOriginalesEdit = leerLoteriasEditActuales();
           actualizarBotonGuardarLoterias();
-          cont.scrollTop = cont.scrollHeight;
-          const inputs = cont.querySelectorAll('.loteria-edit-nombre');
-          inputs[inputs.length - 1].focus();
+          document.getElementById('listaLoteriasEdit').addEventListener('input', actualizarBotonGuardarLoterias);
+          document.getElementById('btnAgregarLoteriaEdit').addEventListener('click', () => {
+            const cont = document.getElementById('listaLoteriasEdit');
+            cont.insertAdjacentHTML('beforeend', filaLoteriaHTML(''));
+            renumerarLoteriasEdit();
+            actualizarBotonGuardarLoterias();
+            cont.scrollTop = cont.scrollHeight;
+            const inputs = cont.querySelectorAll('.loteria-edit-nombre');
+            inputs[inputs.length - 1].focus();
+          });
+        },
+        preConfirm: () => {
+          const vistos = new Set();
+          const lista = [];
+          document.querySelectorAll('.loteria-edit-nombre').forEach(inp => {
+            const nombre = inp.value.replace(/\s+/g, ' ').trim();
+            if (nombre && !vistos.has(nombre.toLowerCase())) {
+              vistos.add(nombre.toLowerCase());
+              lista.push(nombre);
+            }
+          });
+          return lista;
+        }
+      });
+
+      if (!result.isConfirmed) return;
+
+      const nuevaLista = result.value;
+
+      if (JSON.stringify(nuevaLista) === JSON.stringify(loteriasOriginalesEdit)) return;
+
+      const ok = await guardarTodasLasLoteriasSupabase(nuevaLista);
+
+      if (ok) {
+        loterias.length = 0;
+        loterias.push(...nuevaLista);
+        mostrarToastExito('Loterías guardadas exitosamente');
+      } else {
+        Swal.fire({
+          title: 'No se pudo guardar en Supabase',
+          text: 'Abre la consola (F12) para ver el error. Revisa que la tabla loterias_config y sus políticas RLS existan.',
+          icon: 'error'
         });
-      },
-      preConfirm: () => {
-        const vistos = new Set();
-        const lista = [];
-        document.querySelectorAll('.loteria-edit-nombre').forEach(inp => {
-          const nombre = inp.value.replace(/\s+/g, ' ').trim();
-          if (nombre && !vistos.has(nombre.toLowerCase())) {
-            vistos.add(nombre.toLowerCase());
-            lista.push(nombre);
-          }
-        });
-        return lista;
       }
-    });
-
-    if (!result.isConfirmed) return;
-
-    const nuevaLista = result.value;
-
-    if (JSON.stringify(nuevaLista) === JSON.stringify(loteriasOriginalesEdit)) return;
-
-    const ok = await guardarTodasLasLoteriasSupabase(nuevaLista);
-
-    if (ok) {
-      loterias.length = 0;
-      loterias.push(...nuevaLista);
-      mostrarToastExito('Loterías guardadas exitosamente');
-    } else {
-      Swal.fire({
-        title: 'No se pudo guardar en Supabase',
-        text: 'Abre la consola (F12) para ver el error. Revisa que la tabla loterias_config y sus políticas RLS existan.',
-        icon: 'error'
-      });
-    }
-  }
-
-  async function salirEdicionTextos() {
-    const cambios = calcularCambiosEdicionTextos();
-
-    if (cambios.length > 0) {
-      await Swal.fire({
-        title: 'Tienes cambios sin guardar',
-        text: 'Debes presionar "💾 Guardar cambios" antes de poder salir.',
-        icon: 'warning',
-        confirmButtonText: 'Entendido',
-        confirmButtonColor: '#3085d6'
-      });
-      return;
     }
 
-    salirModoEdicionTextos();
-  }
-</script>
+    async function salirEdicionTextos() {
+      const cambios = calcularCambiosEdicionTextos();
+
+      if (cambios.length > 0) {
+        await Swal.fire({
+          title: 'Tienes cambios sin guardar',
+          text: 'Debes presionar "💾 Guardar cambios" antes de poder salir.',
+          icon: 'warning',
+          confirmButtonText: 'Entendido',
+          confirmButtonColor: '#3085d6'
+        });
+        return;
+      }
+
+      salirModoEdicionTextos();
+    }
+  </script>
 </body>
 
 </html>
