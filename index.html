@@ -6503,22 +6503,22 @@ body.modo-pruebas::after {
     const estilo = document.createElement('style');
     estilo.textContent = `
       #barraHistorial {
-        display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 14px;
         margin: 2px 0 4px 2px;
-        background: #1a1a1a; border: 2px solid #00E5FF; border-radius: 16px;
-        padding: 2px 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        background: #1a1a1a; border: 2px solid #00E5FF; border-radius: 20px;
+        padding: 4px 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
         font-family: Arial, sans-serif;
       }
       #barraHistorial button {
-        border: none; border-radius: 12px; padding: 2px 8px;
-        font-weight: bold; font-size: 11px; line-height: 1.4; cursor: pointer; color: #fff;
+        border: none; border-radius: 14px; padding: 4px 14px;
+        font-weight: bold; font-size: 14px; line-height: 1.4; cursor: pointer; color: #fff;
         background: linear-gradient(to right, #0D47A1, #64B5F6);
       }
       #barraHistorial button:disabled {
         opacity: 0.3; cursor: not-allowed; filter: grayscale(1);
       }
       #barraHistorial .contador-hist {
-        color: #fff; font-size: 9px; font-weight: bold; min-width: 30px; text-align: center;
+        color: #fff; font-size: 11px; font-weight: bold; min-width: 36px; text-align: center;
       }
     `;
     document.head.appendChild(estilo);
