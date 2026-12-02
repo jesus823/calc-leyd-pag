@@ -184,22 +184,51 @@
       }
     }
 
-    body.modo-pruebas { background-color: #0a1f44 !important; }
-body.modo-pruebas::after {
-  content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  border: 8px dashed #00E5FF; pointer-events: none; z-index: 1000;
-}
-#bannerModoPruebas {
-  position: fixed; bottom: 14px; left: 14px; z-index: 1001;
-  background: #00E5FF; color: #000; font-weight: bold; font-size: 14px;
-  padding: 8px 14px; border-radius: 20px; display: flex; gap: 10px; align-items: center;
-  font-family: Arial, sans-serif; box-shadow: 0 3px 10px rgba(0,0,0,0.6);
-}
-#bannerModoPruebas button {
-  border: none; border-radius: 12px; background: #B71C1C; color: #fff;
-  font-weight: bold; padding: 4px 10px; cursor: pointer;
-}
-.gris-fijo {
+    body.modo-pruebas {
+      background-color: #0a1f44 !important;
+    }
+
+    body.modo-pruebas::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border: 8px dashed #00E5FF;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    #bannerModoPruebas {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 1001;
+      background: #00E5FF;
+      color: #000;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 20px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    #bannerModoPruebas button {
+      border: none;
+      border-radius: 12px;
+      background: #B71C1C;
+      color: #fff;
+      font-weight: bold;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .gris-fijo {
       background-color: #1c1c1c !important;
     }
 
@@ -2042,7 +2071,7 @@ body.modo-pruebas::after {
 
 
       document.addEventListener("DOMContentLoaded", async () => {
-        await cargarJuegosDesdeSupabase();
+
         await cargarLoteriasDesdeSupabase();
         configurarCamposNombresJuegos();
         aplicarEspaciadoAnulados('0');
@@ -2503,43 +2532,8 @@ body.modo-pruebas::after {
           }
         });
       }
-      function crearFilaAdminHTML(nombre = '', valor = 0) {
-        const valorFormateado = valor ? Number(valor).toLocaleString('es-CO') : '';
-        return `
-    <div class="fila-admin-juego" style="display:flex; gap:14px; margin-bottom:12px; align-items:center;">
-            <input type="text" class="admin-nombre" value="${nombre}"
-                style="flex:1; padding:6px; border-radius:6px; border:1px solid #999;">
-            <input type="tel" class="admin-valor" value="${valorFormateado}"
-                style="width:100px; padding:6px; border-radius:6px; border:1px solid #999; text-align:center;">
-            <button type="button" onclick="confirmarBorrarFilaAdmin(this)"
-                style="width:34px; height:34px; border:none; border-radius:6px; background: linear-gradient(to right, #B71C1C, #FF7961); color:white; font-weight:bold; font-size:16px; cursor:pointer; flex-shrink:0;">
-                ✕
-            </button>
-        </div>`;
-      }
-      function configurarListenersFilasAdmin() {
-        document.querySelectorAll('.admin-valor').forEach(inp => {
-          if (inp.dataset.listenerAgregado) return;
-          inp.dataset.listenerAgregado = 'true';
-          inp.addEventListener('input', () => {
-            const soloNumeros = inp.value.replace(/\D/g, '');
-            inp.value = soloNumeros === '' ? '' : parseInt(soloNumeros, 10).toLocaleString('es-CO');
-          });
-        });
-      }
-      function confirmarBorrarFilaAdmin(boton) {
-        const fila = boton.closest('.fila-admin-juego');
-        if (!fila) return;
 
-        const inputNombre = fila.querySelector('.admin-nombre');
-        const nombre = inputNombre ? inputNombre.value.trim() : '';
-        const etiqueta = nombre ? `"${nombre}"` : 'esta fila vacía';
 
-        mostrarModalPassword('Confirmar Borrado', `Digita la Contraseña para ELIMINAR ${etiqueta}`, () => {
-          fila.remove();
-          mostrarToastExito(`Eliminado ${etiqueta} exitosamente`);
-        });
-      }
 
       function mostrarToastExito(mensaje) {
         const overlay = document.createElement('div');
@@ -2657,11 +2651,7 @@ body.modo-pruebas::after {
 </button>
             </div>
           
-        <div style="text-align:left;">
-         <button type="button" id="btnEditarTextosMain" style="margin-top:20px; width:100%; padding:18px 10px; min-height:56px; border:none; border-radius:6px; background: linear-gradient(to right, #FFB300, #FFE082); color: black; font-weight: bold; font-size: 17px; cursor: pointer;">
-    ✏️ Editar
-</button>
-            </div>
+     
 
         <div style="text-align:left; margin-top:32px; display:flex; flex-direction:column; align-items:flex-start; gap:14px;">
          <button type="button" id="btnRestaurarBorradoMain" style="width:fit-content; padding:8px 12px; min-height:36px; border:none; border-radius:6px; background: linear-gradient(to right, #E65100, #FFB74D); color: black; font-weight: bold; font-size: 13px; height: 40px; cursor: pointer;">
@@ -2691,12 +2681,7 @@ body.modo-pruebas::after {
 
 
 
-            document.getElementById('btnEditarTextosMain').addEventListener('click', () => {
-              mostrarModalPassword('Acceso Edición', 'Digita la Contraseña para EDITAR', () => {
-                Swal.close();
-                activarModoEdicionTextos();
-              });
-            });
+
 
             document.getElementById('btnProgramadorMain').addEventListener('click', () => {
               mostrarModalPassword('Acceso Programador', 'Digita la Contraseña para entrar', () => {
@@ -2713,86 +2698,13 @@ body.modo-pruebas::after {
         });
       }
 
-      function abrirModoEdicionAdmin() {
-        const filasHTML = juegos.map((nombre) => crearFilaAdminHTML(nombre, valoresJuegos[nombre] || 0)).join('');
 
-        Swal.fire({
-          title: '⚙️ Modo Edición - Raspas',
-          html: `
-            <div id="listaFilasAdmin" style="max-height:650px; overflow-y:auto; text-align:left; padding-right:6px;">${filasHTML}</div>
-            <button type="button" id="btnAgregarFilaAdmin" style="margin-top:20px; margin-bottom:6px; width:100%; padding:10px; border:none; border-radius:6px; background: linear-gradient(to right, #2E7D32, #81C784); color: white; font-weight: bold; font-size: 15px; cursor: pointer;">
-    ➕ Agregar Nuevo Raspa
-</button>
-        `,
-          width: '800px',
-          showDenyButton: true,
-          reverseButtons: true,
-          confirmButtonText: '💾 Guardar',
-          denyButtonText: '🚪 Salir Modo Edición',
-          confirmButtonColor: '#3085d6',
-          denyButtonColor: '#f44336',
-          didOpen: () => {
-            agregarBotonAtras(() => abrirModoProgramador());
-            configurarListenersFilasAdmin();
-
-            document.getElementById('btnAgregarFilaAdmin').addEventListener('click', () => {
-              mostrarModalPassword('Confirmar acción', 'Digita la Contraseña para AGREGAR un Nuevo Raspa', () => {
-                const contenedor = document.getElementById('listaFilasAdmin');
-                contenedor.insertAdjacentHTML('beforeend', crearFilaAdminHTML('', 0));
-                configurarListenersFilasAdmin();
-                contenedor.scrollTop = contenedor.scrollHeight;
-
-                const nombresActuales = contenedor.querySelectorAll('.admin-nombre');
-                nombresActuales[nombresActuales.length - 1].focus();
-              });
-            });
-          },
-          preConfirm: () => {
-            const nombresInputs = document.querySelectorAll('.admin-nombre');
-            const valoresInputs = document.querySelectorAll('.admin-valor');
-
-            const nuevosJuegos = [];
-            const nuevosValores = {};
-
-            nombresInputs.forEach((inp, i) => {
-              const nombre = inp.value.trim();
-              const valor = parseInt(valoresInputs[i].value.replace(/\D/g, ''), 10) || 0;
-              if (nombre) {
-                nuevosJuegos.push(nombre);
-                nuevosValores[nombre] = valor;
-              }
-            });
-
-            return { nuevosJuegos, nuevosValores };
-          }
-        }).then((result) => {
-          if (result.isConfirmed) {
-            confirmarGuardarAdmin(result.value);
-          } else if (result.isDenied) {
-            Swal.fire({
-              title: '¿Seguro que deseas salir del Modo Edición?',
-              text: 'Los cambios no guardados se perderán.',
-              icon: 'warning',
-              showCancelButton: true,
-              reverseButtons: true,
-              confirmButtonText: 'Sí, salir',
-              cancelButtonText: 'Cancelar',
-              confirmButtonColor: '#3085d6',
-              cancelButtonColor: '#d33'
-            }).then((r) => {
-              if (!r.isConfirmed) {
-                abrirModoEdicionAdmin();
-              }
-            });
-          }
-        });
-      }
       function abrirModoProgramador() {
         const textoBotonPruebas = modoPruebasActivo() ? '🚪 Salir del Modo Pruebas' : '🧪 Pruebas';
         const colorBotonPruebas = modoPruebasActivo()
           ? 'linear-gradient(to right, #B71C1C, #FF7961)'
           : 'linear-gradient(to right, #00ACC1, #80DEEA)';
- 
+
 
         Swal.fire({
           title: '🛠️ Programador',
@@ -2802,9 +2714,10 @@ body.modo-pruebas::after {
     ${textoBotonPruebas}
 </button>
             </div>
+           
             <div style="text-align:left;">
-             <button type="button" id="btnEdicionRaspas" style="margin-top:20px; width:100%; padding:16px 10px; min-height:52px; border:none; border-radius:6px; background: linear-gradient(to right, #1565C0, #64B5F6); color: white; font-weight: bold; font-size: 15px; cursor: pointer;">
-    📝 Edicion Raspas
+             <button type="button" id="btnEditarTextosProg" style="margin-top:20px; width:100%; padding:16px 10px; min-height:52px; border:none; border-radius:6px; background: linear-gradient(to right, #FFB300, #FFE082); color: black; font-weight: bold; font-size: 15px; cursor: pointer;">
+    ✏️ Editar
 </button>
             </div>
             <div style="text-align:left;">
@@ -2837,9 +2750,11 @@ body.modo-pruebas::after {
               }
             });
 
-            document.getElementById('btnEdicionRaspas').addEventListener('click', () => {
+
+
+            document.getElementById('btnEditarTextosProg').addEventListener('click', () => {
               Swal.close();
-              abrirModoEdicionAdmin();
+              activarModoEdicionTextos();
             });
 
             document.getElementById('btnVerTiempoPurgaProg').addEventListener('click', () => {
@@ -2847,90 +2762,13 @@ body.modo-pruebas::after {
               mostrarEstadoPurgas();
             });
 
-        
+
           }
         });
       }
 
-      function confirmarGuardarAdmin(datosCapturados) {
-        Swal.fire({
-          title: '¿Seguro que deseas guardar los cambios?',
-          icon: 'warning',
-          showCancelButton: true,
-          reverseButtons: true,
-          confirmButtonText: 'Sí, guardar',
-          cancelButtonText: 'Cancelar',
-          confirmButtonColor: '#3085d6',
-          cancelButtonColor: '#d33'
-        }).then((r) => {
-          if (r.isConfirmed) {
-            guardarCambiosAdmin(datosCapturados);
-          } else {
-            abrirModoEdicionAdmin();
-          }
-        });
-      }
 
-      async function guardarCambiosAdmin(datosCapturados) {
-        const { nuevosJuegos, nuevosValores } = datosCapturados;
 
-        juegos.length = 0;
-        juegos.push(...nuevosJuegos);
-        valoresJuegos = nuevosValores;
-
-        const exito = await guardarTodosLosJuegosSupabase(juegos, valoresJuegos);
-
-        if (exito) {
-          limpiarJuegosEliminados();
-
-          Swal.fire({
-            title: '¡Guardado!',
-            icon: 'success',
-            timer: 1500,
-            showConfirmButton: false
-          });
-        } else {
-          Swal.fire({
-            title: 'No se pudo guardar en Supabase',
-            text: 'Abre la consola del navegador (F12) para ver el error exacto. Probablemente falta el permiso de ELIMINAR (política RLS) en la tabla juegos_config.',
-            icon: 'error'
-          });
-        }
-      }
-
-      function limpiarJuegosEliminados() {
-        const inputsJuego = document.querySelectorAll('input[id^="juego"]');
-
-        inputsJuego.forEach(input => {
-          const valorActual = input.value.trim();
-          if (!valorActual) return;
-
-          const sigueExistiendo = juegos.some(
-            nombre => nombre.toLowerCase() === valorActual.toLowerCase()
-          );
-
-          if (!sigueExistiendo) {
-            input.value = '';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-
-            const fila = input.closest('tr');
-            const celdas = fila?.querySelectorAll('td');
-            const celdaCantidad = celdas?.[2]?.querySelector('textarea');
-            const celdaValor = celdas?.[3]?.querySelector('textarea');
-
-            if (celdaCantidad) {
-              celdaCantidad.value = '';
-              celdaCantidad.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-            if (celdaValor) {
-              celdaValor.value = '';
-              celdaValor.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          }
-        });
-
-        actualizarVistaPreviaSiActiva?.();
-      }
 
       function calcularTotales() {
         let totalBilteles = 0;
@@ -3364,13 +3202,7 @@ body.modo-pruebas::after {
         });
       }
 
-      const juegos = [
-        "Caramelo", "Cat vs Dog", "Chuza", "Hipica", "Zoo", "Calamar", "Ula Ula",
-        "Costelando", "Trono", "Partidazo", "Conejo Suerte", "Elemento", "Uno",
-        "Suerte Oro", "Minas", "Chiva", "Rubí", "La Copa"
-      ];
 
-      let valoresJuegos = {};
 
       async function cargarLoteriasDesdeSupabase() {
         const { data, error } = await supabaseClient
@@ -3387,106 +3219,6 @@ body.modo-pruebas::after {
         data.forEach(fila => loterias.push(fila.nombre));
       }
 
-      async function cargarJuegosDesdeSupabase() {
-        const { data, error } = await supabaseClient
-          .from('juegos_config')
-          .select('*')
-          .order('orden', { ascending: true });
-
-        if (error || !data) {
-          console.error('Error cargando juegos_config:', error);
-          return;
-        }
-
-        juegos.length = 0;
-        valoresJuegos = {};
-
-        data.forEach(fila => {
-          juegos.push(fila.nombre);
-          valoresJuegos[fila.nombre] = fila.valor || 0;
-        });
-      }
-
-      function setupAutoCompleteJuegos(inputId, sugerenciasId) {
-        const input = document.getElementById(inputId);
-        const sugerencias = document.getElementById(sugerenciasId);
-
-        input.addEventListener('input', () => {
-          soloLetras(input);
-          const valor = input.value.toLowerCase();
-          sugerencias.innerHTML = '';
-          sugerencias.style.display = 'none';
-
-          if (valor) {
-            const coincidencias = juegos.filter(dep =>
-              dep.toLowerCase().includes(valor)
-            );
-
-            if (coincidencias.length > 0) {
-              sugerencias.style.display = 'block';
-
-              coincidencias.forEach(dep => {
-                const li = document.createElement('li');
-                li.textContent = dep;
-                li.style.cursor = 'pointer';
-                li.addEventListener('mousedown', (e) => e.preventDefault());
-                li.onclick = () => {
-                  input.value = dep;
-                  localStorage.setItem(input.id || input.name, dep);
-                  sugerencias.style.display = 'none';
-                  input.dispatchEvent(new Event('input', { bubbles: true }));
-
-                  const valorGuardado = valoresJuegos[dep];
-                  if (valorGuardado !== undefined && valorGuardado > 0) {
-                    const fila = input.closest('tr');
-                    const celdas = fila?.querySelectorAll('td');
-                    const celdaValor = celdas?.[3]?.querySelector('textarea');
-                    if (celdaValor) {
-                      celdaValor.value = parseInt(valorGuardado, 10).toLocaleString('es-CO');
-                      celdaValor.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
-                  }
-                };
-                sugerencias.appendChild(li);
-              });
-            }
-          }
-        });
-        input.addEventListener('blur', () => {
-          setTimeout(() => {
-            const valorActual = input.value.trim();
-            const coincideExacto = juegos.some(
-              dep => dep.toLowerCase() === valorActual.toLowerCase()
-            );
-            if (!coincideExacto && valorActual !== '') {
-              input.value = '';
-              localStorage.setItem(input.id, '');
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-
-              const fila = input.closest('tr');
-              const celdas = fila?.querySelectorAll('td');
-              const celdaCantidad = celdas?.[2]?.querySelector('textarea');
-              const celdaValor = celdas?.[3]?.querySelector('textarea');
-              if (celdaCantidad) {
-                celdaCantidad.value = '';
-                celdaCantidad.dispatchEvent(new Event('input', { bubbles: true }));
-              }
-              if (celdaValor) {
-                celdaValor.value = '';
-                celdaValor.dispatchEvent(new Event('input', { bubbles: true }));
-              }
-            }
-            sugerencias.style.display = 'none';
-          }, 200);
-        });
-
-        document.addEventListener('click', e => {
-          if (!sugerencias.contains(e.target) && e.target !== input) {
-            sugerencias.style.display = 'none';
-          }
-        });
-      }
-  
 
       setupAutoComplete('loteria', 'sugerencias');
       setupAutoComplete('loteria2', 'sugerencias2');
@@ -3771,43 +3503,9 @@ body.modo-pruebas::after {
         }
         return true;
       }
-      async function guardarValorJuegoSupabase(nombre, valor, orden) {
-        await supabaseClient
-          .from('juegos_config')
-          .upsert({ nombre, valor, orden });
-      }
 
-      async function guardarTodosLosJuegosSupabase(listaJuegos, valores) {
-        if (modoPruebasActivo()) return true;
-        const { error: errorBorrado } = await supabaseClient
-          .from('juegos_config')
-          .delete()
-          .not('nombre', 'is', null);
 
-        if (errorBorrado) {
-          console.error('Error borrando juegos_config:', errorBorrado);
-          return false;
-        }
 
-        const filas = listaJuegos.map((nombre, index) => ({
-          nombre,
-          valor: valores[nombre] || 0,
-          orden: index
-        }));
-
-        if (filas.length > 0) {
-          const { error: errorInsercion } = await supabaseClient
-            .from('juegos_config')
-            .insert(filas);
-
-          if (errorInsercion) {
-            console.error('Error insertando juegos_config:', errorInsercion);
-            return false;
-          }
-        }
-
-        return true;
-      }
     </script>
     <!-- Librería XLSX necesaria para exportar -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -6268,243 +5966,243 @@ body.modo-pruebas::after {
       salirModoEdicionTextos();
     }
   </script>
-<script>
-  // ====== SINCRONIZACIÓN ENTRE DISPOSITIVOS + MODO PRUEBAS ======
-  const CLIENTE_ID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const SEL_CAMPOS_TABLA = "textarea:not(.etiqueta-grande), input[type=tel], input[type=text], input.cantidad2, input.cantidad3, input.cantidad4, input.venta";
-  let ultimaVersionRemota = null;
-  let ultimaEscrituraLocal = 0;
-  document.addEventListener('input', (e) => {
-    if (e.target && e.target.closest && e.target.closest('#miTabla')) ultimaEscrituraLocal = Date.now();
-  });
-  window.aplicandoRemoto = false;
-
-  function modoPruebasActivo() {
-    return localStorage.getItem('modoPruebas') === '1';
-  }
-
-  function aplicarEstiloModoPruebas() {
-    const activo = modoPruebasActivo();
-    document.body.classList.toggle('modo-pruebas', activo);
-    let banner = document.getElementById('bannerModoPruebas');
-    if (activo && !banner) {
-      banner = document.createElement('div');
-      banner.id = 'bannerModoPruebas';
-      banner.innerHTML = '🧪 MODO PRUEBAS: no se guarda nada <button type="button" id="btnSalirPruebasBanner">Salir</button>';
-      document.body.appendChild(banner);
-      document.getElementById('btnSalirPruebasBanner').addEventListener('click', salirModoPruebas);
-    } else if (!activo && banner) {
-      banner.remove();
-    }
-  }
-
-  async function activarModoPruebas() {
-    // 1) Subir lo real que haya pendiente antes de entrar a pruebas
-    try { await subirEstadoActual(); } catch (e) { console.error(e); }
-    clearTimeout(temporizadorSync);
-
-    // 2) Copia de seguridad de lo real
-    const copia = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k === 'pruebas-backup' || k === 'modoPruebas' || k === 'forzar-subir-local') continue;
-      copia[k] = localStorage.getItem(k);
-    }
-    localStorage.setItem('pruebas-backup', JSON.stringify({ fecha: new Date().toISOString(), datos: copia }));
-    localStorage.setItem('modoPruebas', '1');
-    aplicarEstiloModoPruebas();
-    mostrarToastExito('Modo Pruebas activado');
-  }
-
-  function salirModoPruebas() {
-    Swal.fire({
-      title: '¿Salir del Modo Pruebas?',
-      text: 'Se descarta lo que hiciste en pruebas y vuelve la información real.',
-      icon: 'question',
-      showCancelButton: true,
-      reverseButtons: true,
-      confirmButtonText: 'Sí, salir',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33'
-    }).then((r) => {
-      if (!r.isConfirmed) return;
-      let bk = null;
-      try { bk = JSON.parse(localStorage.getItem('pruebas-backup')); } catch (e) { }
-      localStorage.clear();
-      if (bk && bk.datos) Object.keys(bk.datos).forEach(k => localStorage.setItem(k, bk.datos[k]));
-      location.reload(); // al recargar baja de nuevo lo real desde Supabase
+  <script>
+    // ====== SINCRONIZACIÓN ENTRE DISPOSITIVOS + MODO PRUEBAS ======
+    const CLIENTE_ID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const SEL_CAMPOS_TABLA = "textarea:not(.etiqueta-grande), input[type=tel], input[type=text], input.cantidad2, input.cantidad3, input.cantidad4, input.venta";
+    let ultimaVersionRemota = null;
+    let ultimaEscrituraLocal = 0;
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.closest && e.target.closest('#miTabla')) ultimaEscrituraLocal = Date.now();
     });
-  }
+    window.aplicandoRemoto = false;
 
-  async function subirEstadoActual() {
-    if (window.aplicandoRemoto || modoPruebasActivo()) return;
-    clearTimeout(temporizadorSync);
-    const html = generarCopiaTablaHTML();
-    const fecha = new Date().toLocaleDateString('sv-SE');
-    await supabaseClient
-      .from('estado_actual')
-      .upsert({ id: 1, datos: { html, fecha, valores: capturarValoresTabla(), origen: CLIENTE_ID }, actualizado_en: new Date().toISOString() });
-  }
-
-  function aplicarValoresRemotos(valores) {
-    if (!Array.isArray(valores)) return;
-    window.aplicandoRemoto = true;
-    try {
-      const tabla = document.getElementById('miTabla');
-      const campos = tabla.querySelectorAll(SEL_CAMPOS_TABLA);
-      const elActivo = document.activeElement;
-      campos.forEach((el, i) => {
-        if (el.classList.contains('celda-bloqueada')) { el.value = ''; return; }
-        const v = (i < valores.length && valores[i] != null) ? String(valores[i]) : '';
-        if (el === elActivo) {
-          // Campo con el cursor: se actualiza solo si el valor remoto es distinto,
-          // conservando la posición del cursor
-          if (el.value !== v) {
-            const pos = el.selectionStart;
-            el.value = v;
-            try { el.setSelectionRange(pos, pos); } catch (e) { }
-          }
-        } else {
-          el.value = v;
-        }
-        localStorage.setItem(`input-${i}`, v);
-        if (el.classList.contains('cantidad2') || el.classList.contains('cantidad3') ||
-          el.classList.contains('cantidad4') || el.classList.contains('venta')) {
-          el.dataset.valor = v.replace(/\D/g, '') || '0';
-        }
-      });
-
-      for (let i = 1; i <= 58; i++) calcularResultado(i);
-      sumarInputsImpares();
-      if (typeof sumarConteoBilletes === 'function') sumarConteoBilletes();
-      calcularTotales();
-
-      document.querySelectorAll("td[class^='r']").forEach((c, i) => {
-        localStorage.setItem(`td-${i}`, c.textContent.trim());
-      });
-      actualizarVistaPreviaSiActiva();
-    } finally {
-      window.aplicandoRemoto = false;
+    function modoPruebasActivo() {
+      return localStorage.getItem('modoPruebas') === '1';
     }
-  }
 
-  let trayendoEstado = false;
-  let hayPendienteTraer = false;
+    function aplicarEstiloModoPruebas() {
+      const activo = modoPruebasActivo();
+      document.body.classList.toggle('modo-pruebas', activo);
+      let banner = document.getElementById('bannerModoPruebas');
+      if (activo && !banner) {
+        banner = document.createElement('div');
+        banner.id = 'bannerModoPruebas';
+        banner.innerHTML = '🧪 MODO PRUEBAS: no se guarda nada <button type="button" id="btnSalirPruebasBanner">Salir</button>';
+        document.body.appendChild(banner);
+        document.getElementById('btnSalirPruebasBanner').addEventListener('click', salirModoPruebas);
+      } else if (!activo && banner) {
+        banner.remove();
+      }
+    }
 
-  async function traerEstadoRemoto(esCargaInicial = false) {
-    if (modoPruebasActivo() || window.aplicandoRemoto || modoEdicionTextosActivo || window.imprimiendoAhora) return;
-    // Se permite actualizar aunque haya una ventana abierta (los datos de la tabla igual se sincronizan)
+    async function activarModoPruebas() {
+      // 1) Subir lo real que haya pendiente antes de entrar a pruebas
+      try { await subirEstadoActual(); } catch (e) { console.error(e); }
+      clearTimeout(temporizadorSync);
 
-    // Si ya hay una descarga en curso, no abrir otra: solo anotar que falta repetir
-    if (trayendoEstado) { hayPendienteTraer = true; return; }
-    trayendoEstado = true;
+      // 2) Copia de seguridad de lo real
+      const copia = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k === 'pruebas-backup' || k === 'modoPruebas' || k === 'forzar-subir-local') continue;
+        copia[k] = localStorage.getItem(k);
+      }
+      localStorage.setItem('pruebas-backup', JSON.stringify({ fecha: new Date().toISOString(), datos: copia }));
+      localStorage.setItem('modoPruebas', '1');
+      aplicarEstiloModoPruebas();
+      mostrarToastExito('Modo Pruebas activado');
+    }
 
-    try {
-      // Pedimos SOLO valores y origen (sin el html pesado)
-      const { data, error } = await supabaseClient
+    function salirModoPruebas() {
+      Swal.fire({
+        title: '¿Salir del Modo Pruebas?',
+        text: 'Se descarta lo que hiciste en pruebas y vuelve la información real.',
+        icon: 'question',
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: 'Sí, salir',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33'
+      }).then((r) => {
+        if (!r.isConfirmed) return;
+        let bk = null;
+        try { bk = JSON.parse(localStorage.getItem('pruebas-backup')); } catch (e) { }
+        localStorage.clear();
+        if (bk && bk.datos) Object.keys(bk.datos).forEach(k => localStorage.setItem(k, bk.datos[k]));
+        location.reload(); // al recargar baja de nuevo lo real desde Supabase
+      });
+    }
+
+    async function subirEstadoActual() {
+      if (window.aplicandoRemoto || modoPruebasActivo()) return;
+      clearTimeout(temporizadorSync);
+      const html = generarCopiaTablaHTML();
+      const fecha = new Date().toLocaleDateString('sv-SE');
+      await supabaseClient
         .from('estado_actual')
-        .select('actualizado_en, valores:datos->valores, origen:datos->>origen')
-        .eq('id', 1)
-        .maybeSingle();
+        .upsert({ id: 1, datos: { html, fecha, valores: capturarValoresTabla(), origen: CLIENTE_ID }, actualizado_en: new Date().toISOString() });
+    }
 
-      if (error) { console.error('Error leyendo estado_actual:', error); return; }
+    function aplicarValoresRemotos(valores) {
+      if (!Array.isArray(valores)) return;
+      window.aplicandoRemoto = true;
+      try {
+        const tabla = document.getElementById('miTabla');
+        const campos = tabla.querySelectorAll(SEL_CAMPOS_TABLA);
+        const elActivo = document.activeElement;
+        campos.forEach((el, i) => {
+          if (el.classList.contains('celda-bloqueada')) { el.value = ''; return; }
+          const v = (i < valores.length && valores[i] != null) ? String(valores[i]) : '';
+          if (el === elActivo) {
+            // Campo con el cursor: se actualiza solo si el valor remoto es distinto,
+            // conservando la posición del cursor
+            if (el.value !== v) {
+              const pos = el.selectionStart;
+              el.value = v;
+              try { el.setSelectionRange(pos, pos); } catch (e) { }
+            }
+          } else {
+            el.value = v;
+          }
+          localStorage.setItem(`input-${i}`, v);
+          if (el.classList.contains('cantidad2') || el.classList.contains('cantidad3') ||
+            el.classList.contains('cantidad4') || el.classList.contains('venta')) {
+            el.dataset.valor = v.replace(/\D/g, '') || '0';
+          }
+        });
 
-      if (!data || !Array.isArray(data.valores)) {
-        if (esCargaInicial) await subirEstadoActual(); // primera vez: sube lo local
+        for (let i = 1; i <= 58; i++) calcularResultado(i);
+        sumarInputsImpares();
+        if (typeof sumarConteoBilletes === 'function') sumarConteoBilletes();
+        calcularTotales();
+
+        document.querySelectorAll("td[class^='r']").forEach((c, i) => {
+          localStorage.setItem(`td-${i}`, c.textContent.trim());
+        });
+        actualizarVistaPreviaSiActiva();
+      } finally {
+        window.aplicandoRemoto = false;
+      }
+    }
+
+    let trayendoEstado = false;
+    let hayPendienteTraer = false;
+
+    async function traerEstadoRemoto(esCargaInicial = false) {
+      if (modoPruebasActivo() || window.aplicandoRemoto || modoEdicionTextosActivo || window.imprimiendoAhora) return;
+      // Se permite actualizar aunque haya una ventana abierta (los datos de la tabla igual se sincronizan)
+
+      // Si ya hay una descarga en curso, no abrir otra: solo anotar que falta repetir
+      if (trayendoEstado) { hayPendienteTraer = true; return; }
+      trayendoEstado = true;
+
+      try {
+        // Pedimos SOLO valores y origen (sin el html pesado)
+        const { data, error } = await supabaseClient
+          .from('estado_actual')
+          .select('actualizado_en, valores:datos->valores, origen:datos->>origen')
+          .eq('id', 1)
+          .maybeSingle();
+
+        if (error) { console.error('Error leyendo estado_actual:', error); return; }
+
+        if (!data || !Array.isArray(data.valores)) {
+          if (esCargaInicial) await subirEstadoActual(); // primera vez: sube lo local
+          return;
+        }
+
+        if (!esCargaInicial) {
+          if (data.actualizado_en === ultimaVersionRemota) return;
+          if (data.origen === CLIENTE_ID) { ultimaVersionRemota = data.actualizado_en; return; }
+          // Solo se espera si el usuario escribió hace menos de 400 ms
+          if (Date.now() - ultimaEscrituraLocal < 400) {
+            setTimeout(() => traerEstadoRemoto(false), 400);
+            return;
+          }
+        }
+        ultimaVersionRemota = data.actualizado_en;
+
+        if (JSON.stringify(capturarValoresTabla()) === JSON.stringify(data.valores)) return;
+        aplicarValoresRemotos(data.valores);
+      } catch (err) {
+        console.error('Error sincronizando estado remoto:', err);
+      } finally {
+        trayendoEstado = false;
+        if (hayPendienteTraer) {
+          hayPendienteTraer = false;
+          traerEstadoRemoto(false);
+        }
+      }
+    }
+
+    async function iniciarSincronizacionRemota() {
+      aplicarEstiloModoPruebas();
+      if (modoPruebasActivo()) {
+        if (window.ocultarPantallaSync) window.ocultarPantallaSync();
         return;
       }
 
-      if (!esCargaInicial) {
-        if (data.actualizado_en === ultimaVersionRemota) return;
-        if (data.origen === CLIENTE_ID) { ultimaVersionRemota = data.actualizado_en; return; }
-        // Solo se espera si el usuario escribió hace menos de 400 ms
-        if (Date.now() - ultimaEscrituraLocal < 400) {
-          setTimeout(() => traerEstadoRemoto(false), 400);
-          return;
+      try {
+        if (localStorage.getItem('forzar-subir-local') === '1') {
+          // venimos de "Borrar Todo" o "Restaurar": lo local es lo correcto, se sube
+          localStorage.removeItem('forzar-subir-local');
+          await subirEstadoActual();
+        } else {
+          await traerEstadoRemoto(true);
         }
+      } finally {
+        // Ya terminó la primera descarga: quitamos la pantalla de espera
+        if (window.ocultarPantallaSync) window.ocultarPantallaSync();
       }
-      ultimaVersionRemota = data.actualizado_en;
 
-      if (JSON.stringify(capturarValoresTabla()) === JSON.stringify(data.valores)) return;
-      aplicarValoresRemotos(data.valores);
-    } catch (err) {
-      console.error('Error sincronizando estado remoto:', err);
-    } finally {
-      trayendoEstado = false;
-      if (hayPendienteTraer) {
-        hayPendienteTraer = false;
-        traerEstadoRemoto(false);
-      }
-    }
-  }
+      // Revisión de respaldo cada 3 s (por si Realtime se cae)
+      setInterval(() => traerEstadoRemoto(false), 3000);
 
-  async function iniciarSincronizacionRemota() {
-    aplicarEstiloModoPruebas();
-    if (modoPruebasActivo()) {
-      if (window.ocultarPantallaSync) window.ocultarPantallaSync();
-      return;
-    }
-
-    try {
-      if (localStorage.getItem('forzar-subir-local') === '1') {
-        // venimos de "Borrar Todo" o "Restaurar": lo local es lo correcto, se sube
-        localStorage.removeItem('forzar-subir-local');
-        await subirEstadoActual();
-      } else {
-        await traerEstadoRemoto(true);
-      }
-    } finally {
-      // Ya terminó la primera descarga: quitamos la pantalla de espera
-      if (window.ocultarPantallaSync) window.ocultarPantallaSync();
+      // Aviso instantáneo cuando otro dispositivo guarda
+      try {
+        supabaseClient
+          .channel('estado-actual-rt')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'estado_actual' }, () => {
+            // Pequeño retraso para no chocar con una escritura local en curso
+            setTimeout(() => traerEstadoRemoto(false), 150);
+          })
+          .subscribe();
+      } catch (e) { console.error('Realtime no disponible:', e); }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') traerEstadoRemoto(false);
+      });
     }
 
-    // Revisión de respaldo cada 3 s (por si Realtime se cae)
-    setInterval(() => traerEstadoRemoto(false), 3000);
+  </script>
 
-    // Aviso instantáneo cuando otro dispositivo guarda
-    try {
-      supabaseClient
-        .channel('estado-actual-rt')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'estado_actual' }, () => {
-          // Pequeño retraso para no chocar con una escritura local en curso
-          setTimeout(() => traerEstadoRemoto(false), 150);
-        })
-        .subscribe();
-    } catch (e) { console.error('Realtime no disponible:', e); }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') traerEstadoRemoto(false);
+  <script>
+    // Quita las 13 casillas de nombre de raspas (juego1 a juego13)
+    document.querySelectorAll('input[id^="juego"]').forEach(inp => {
+      const td = inp.closest('td');
+      if (td) td.innerHTML = '<textarea></textarea>';
     });
-  }
-
-</script>
-
-<script>
-  // Quita las 13 casillas de nombre de raspas (juego1 a juego13)
-  document.querySelectorAll('input[id^="juego"]').forEach(inp => {
-    const td = inp.closest('td');
-    if (td) td.innerHTML = '<textarea></textarea>';
-  });
-</script>
+  </script>
 
 
-<script>
-  // ====== HISTORIAL: BOTONES ANTERIOR / SIGUIENTE (hasta 50 cambios) ======
-  (function () {
-    const MAX_CAMBIOS = 50;
-    let pila = [];
-    let indice = -1;
-    let versionHist = null;
-    let aplicandoHistorial = false;
-    let temporizadorSnap = null;
-    let pendiente = false;
-    let listo = false;
-    let ocupado = false;
-    let iniciado = false;
+  <script>
+    // ====== HISTORIAL: BOTONES ANTERIOR / SIGUIENTE (hasta 50 cambios) ======
+    (function () {
+      const MAX_CAMBIOS = 50;
+      let pila = [];
+      let indice = -1;
+      let versionHist = null;
+      let aplicandoHistorial = false;
+      let temporizadorSnap = null;
+      let pendiente = false;
+      let listo = false;
+      let ocupado = false;
+      let iniciado = false;
 
-    // ---------- Estilos y botones ----------
-    const estilo = document.createElement('style');
-    estilo.textContent = `
+      // ---------- Estilos y botones ----------
+      const estilo = document.createElement('style');
+      estilo.textContent = `
       #barraHistorial {
         display: inline-flex; align-items: center; justify-content: center; gap: 14px;
         margin: -62px 0 1px 2px;
@@ -6524,197 +6222,197 @@ body.modo-pruebas::after {
         color: #fff; font-size: 11px; font-weight: bold; min-width: 36px; text-align: center;
       }
     `;
-    document.head.appendChild(estilo);
+      document.head.appendChild(estilo);
 
-    const barra = document.createElement('div');
-    barra.id = 'barraHistorial';
-    barra.innerHTML = `
+      const barra = document.createElement('div');
+      barra.id = 'barraHistorial';
+      barra.innerHTML = `
       <button type="button" id="btnHistAtras" title="Anterior" disabled>⬅</button>
       <span class="contador-hist" id="contadorHist">0 / 0</span>
       <button type="button" id="btnHistAdelante" title="Siguiente" disabled>➡</button>
     `;
-    // Se coloca justo encima de la tabla (arriba de "$ Total Venta")
-    const tablaPrincipal = document.getElementById('miTabla');
-    tablaPrincipal.parentNode.insertBefore(barra, tablaPrincipal);
+      // Se coloca justo encima de la tabla (arriba de "$ Total Venta")
+      const tablaPrincipal = document.getElementById('miTabla');
+      tablaPrincipal.parentNode.insertBefore(barra, tablaPrincipal);
 
-    const btnAtras = document.getElementById('btnHistAtras');
-    const btnAdelante = document.getElementById('btnHistAdelante');
-    const contador = document.getElementById('contadorHist');
+      const btnAtras = document.getElementById('btnHistAtras');
+      const btnAdelante = document.getElementById('btnHistAdelante');
+      const contador = document.getElementById('contadorHist');
 
-    function actualizarBotones() {
-      btnAtras.disabled = indice <= 0;
-      btnAdelante.disabled = indice < 0 || indice >= pila.length - 1;
-      contador.textContent = pila.length ? `${indice} / ${pila.length - 1}` : '0 / 0';
-    }
-
-    // ---------- Base de datos ----------
-    async function sincronizarHistorial() {
-      if (modoPruebasActivo()) return;
-      try {
-        const { data: ver } = await supabaseClient
-          .from('historial_cambios')
-          .select('actualizado_en')
-          .eq('id', 1)
-          .maybeSingle();
-
-        if (!ver || ver.actualizado_en === versionHist) return;
-
-        const { data, error } = await supabaseClient
-          .from('historial_cambios')
-          .select('datos, actualizado_en')
-          .eq('id', 1)
-          .maybeSingle();
-
-        if (error) { console.error('Error leyendo historial:', error); return; }
-        if (data && data.datos && Array.isArray(data.datos.pila)) {
-          pila = data.datos.pila;
-          indice = Math.min(Math.max(data.datos.indice ?? pila.length - 1, 0), pila.length - 1);
-          versionHist = data.actualizado_en;
-        }
-      } catch (e) { console.error('Error sincronizando historial:', e); }
-    }
-
-    async function guardarHistorial() {
-      if (modoPruebasActivo()) return;
-      try {
-        const { data, error } = await supabaseClient
-          .from('historial_cambios')
-          .upsert({ id: 1, datos: { pila, indice }, actualizado_en: new Date().toISOString() })
-          .select('actualizado_en')
-          .maybeSingle();
-        if (error) { console.error('Error guardando historial:', error); return; }
-        if (data) versionHist = data.actualizado_en;
-      } catch (e) { console.error('Error guardando historial:', e); }
-    }
-
-    // ---------- Registrar cambios ----------
-    async function registrarSnapshot() {
-      if (!listo || aplicandoHistorial || window.aplicandoRemoto) return;
-      if (ocupado) { setTimeout(registrarSnapshot, 500); return; }
-      ocupado = true;
-      try {
-        await sincronizarHistorial();
-
-        const snap = capturarValoresTabla();
-        const actual = pila[indice];
-        if (actual && JSON.stringify(actual) === JSON.stringify(snap)) return;
-
-        // Si estaba "atrás" y se hace un cambio nuevo, se descarta lo que había adelante
-        pila.splice(indice + 1);
-        pila.push(snap);
-        // 50 cambios hacia atrás = 51 estados guardados
-        while (pila.length > MAX_CAMBIOS + 1) pila.shift();
-        indice = pila.length - 1;
-
-        await guardarHistorial();
-      } finally {
-        ocupado = false;
-        actualizarBotones();
-      }
-    }
-
-    // ---------- Anterior / Siguiente ----------
-    async function moverHistorial(delta) {
-      if (ocupado) return;
-
-      // Si escribió algo hace menos de 1 s, se guarda antes de moverse
-      if (pendiente) {
-        clearTimeout(temporizadorSnap);
-        pendiente = false;
-        await registrarSnapshot();
+      function actualizarBotones() {
+        btnAtras.disabled = indice <= 0;
+        btnAdelante.disabled = indice < 0 || indice >= pila.length - 1;
+        contador.textContent = pila.length ? `${indice} / ${pila.length - 1}` : '0 / 0';
       }
 
-      ocupado = true;
-      try {
-        await sincronizarHistorial();
-
-        const nuevo = indice + delta;
-        if (nuevo < 0 || nuevo >= pila.length) return;
-        indice = nuevo;
-
-        aplicandoHistorial = true;
+      // ---------- Base de datos ----------
+      async function sincronizarHistorial() {
+        if (modoPruebasActivo()) return;
         try {
-          aplicarValoresRemotos(pila[indice]);
-        } finally {
-          aplicandoHistorial = false;
-        }
+          const { data: ver } = await supabaseClient
+            .from('historial_cambios')
+            .select('actualizado_en')
+            .eq('id', 1)
+            .maybeSingle();
 
-        ultimaEscrituraLocal = Date.now();
-        await subirEstadoActual();   // para que los otros dispositivos también vean el cambio
-        await guardarHistorial();
-      } finally {
-        ocupado = false;
-        actualizarBotones();
+          if (!ver || ver.actualizado_en === versionHist) return;
+
+          const { data, error } = await supabaseClient
+            .from('historial_cambios')
+            .select('datos, actualizado_en')
+            .eq('id', 1)
+            .maybeSingle();
+
+          if (error) { console.error('Error leyendo historial:', error); return; }
+          if (data && data.datos && Array.isArray(data.datos.pila)) {
+            pila = data.datos.pila;
+            indice = Math.min(Math.max(data.datos.indice ?? pila.length - 1, 0), pila.length - 1);
+            versionHist = data.actualizado_en;
+          }
+        } catch (e) { console.error('Error sincronizando historial:', e); }
       }
-    }
 
-    btnAtras.addEventListener('click', () => moverHistorial(-1));
-    btnAdelante.addEventListener('click', () => moverHistorial(1));
+      async function guardarHistorial() {
+        if (modoPruebasActivo()) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from('historial_cambios')
+            .upsert({ id: 1, datos: { pila, indice }, actualizado_en: new Date().toISOString() })
+            .select('actualizado_en')
+            .maybeSingle();
+          if (error) { console.error('Error guardando historial:', error); return; }
+          if (data) versionHist = data.actualizado_en;
+        } catch (e) { console.error('Error guardando historial:', e); }
+      }
 
-    // ---------- Detectar que el usuario cambió algo ----------
-    document.addEventListener('input', (e) => {
-      if (!listo || aplicandoHistorial || window.aplicandoRemoto) return;
-      if (!e.target.closest || !e.target.closest('#miTabla')) return;
-      pendiente = true;
-      clearTimeout(temporizadorSnap);
-      temporizadorSnap = setTimeout(() => {
-        pendiente = false;
-        registrarSnapshot();
-      }, 1000);
-    });
-
-    // ---------- Arranque (cuando ya terminó la sincronización inicial) ----------
-    async function iniciarHistorial() {
-      if (iniciado) return;
-      iniciado = true;
-      await sincronizarHistorial();
-      listo = true;
-      await registrarSnapshot();
-      actualizarBotones();
-
-      // Revisa si otro dispositivo cambió el historial
-      setInterval(async () => {
-        if (ocupado || pendiente || aplicandoHistorial) return;
-        await sincronizarHistorial();
-        actualizarBotones();
-      }, 4000);
-      document.addEventListener('visibilitychange', async () => {
-        if (document.visibilityState === 'visible' && !ocupado) {
+      // ---------- Registrar cambios ----------
+      async function registrarSnapshot() {
+        if (!listo || aplicandoHistorial || window.aplicandoRemoto) return;
+        if (ocupado) { setTimeout(registrarSnapshot, 500); return; }
+        ocupado = true;
+        try {
           await sincronizarHistorial();
+
+          const snap = capturarValoresTabla();
+          const actual = pila[indice];
+          if (actual && JSON.stringify(actual) === JSON.stringify(snap)) return;
+
+          // Si estaba "atrás" y se hace un cambio nuevo, se descarta lo que había adelante
+          pila.splice(indice + 1);
+          pila.push(snap);
+          // 50 cambios hacia atrás = 51 estados guardados
+          while (pila.length > MAX_CAMBIOS + 1) pila.shift();
+          indice = pila.length - 1;
+
+          await guardarHistorial();
+        } finally {
+          ocupado = false;
           actualizarBotones();
         }
-      });
-    }
-
-    // Permite borrar todo el historial desde afuera (botón Borrar Todo)
-    window.reiniciarHistorial = async function () {
-      clearTimeout(temporizadorSnap);
-      pendiente = false;
-      pila = [];
-      indice = -1;
-      versionHist = null;
-      actualizarBotones();
-      if (!modoPruebasActivo()) {
-        try {
-          await supabaseClient
-            .from('historial_cambios')
-            .upsert({ id: 1, datos: { pila: [], indice: -1 }, actualizado_en: new Date().toISOString() });
-        } catch (e) { console.error('Error reiniciando historial:', e); }
       }
-    };
 
-    const ocultarOriginal = window.ocultarPantallaSync;
-    if (typeof ocultarOriginal === 'function') {
-      window.ocultarPantallaSync = function () {
-        ocultarOriginal.apply(this, arguments);
-        iniciarHistorial();
+      // ---------- Anterior / Siguiente ----------
+      async function moverHistorial(delta) {
+        if (ocupado) return;
+
+        // Si escribió algo hace menos de 1 s, se guarda antes de moverse
+        if (pendiente) {
+          clearTimeout(temporizadorSnap);
+          pendiente = false;
+          await registrarSnapshot();
+        }
+
+        ocupado = true;
+        try {
+          await sincronizarHistorial();
+
+          const nuevo = indice + delta;
+          if (nuevo < 0 || nuevo >= pila.length) return;
+          indice = nuevo;
+
+          aplicandoHistorial = true;
+          try {
+            aplicarValoresRemotos(pila[indice]);
+          } finally {
+            aplicandoHistorial = false;
+          }
+
+          ultimaEscrituraLocal = Date.now();
+          await subirEstadoActual();   // para que los otros dispositivos también vean el cambio
+          await guardarHistorial();
+        } finally {
+          ocupado = false;
+          actualizarBotones();
+        }
+      }
+
+      btnAtras.addEventListener('click', () => moverHistorial(-1));
+      btnAdelante.addEventListener('click', () => moverHistorial(1));
+
+      // ---------- Detectar que el usuario cambió algo ----------
+      document.addEventListener('input', (e) => {
+        if (!listo || aplicandoHistorial || window.aplicandoRemoto) return;
+        if (!e.target.closest || !e.target.closest('#miTabla')) return;
+        pendiente = true;
+        clearTimeout(temporizadorSnap);
+        temporizadorSnap = setTimeout(() => {
+          pendiente = false;
+          registrarSnapshot();
+        }, 1000);
+      });
+
+      // ---------- Arranque (cuando ya terminó la sincronización inicial) ----------
+      async function iniciarHistorial() {
+        if (iniciado) return;
+        iniciado = true;
+        await sincronizarHistorial();
+        listo = true;
+        await registrarSnapshot();
+        actualizarBotones();
+
+        // Revisa si otro dispositivo cambió el historial
+        setInterval(async () => {
+          if (ocupado || pendiente || aplicandoHistorial) return;
+          await sincronizarHistorial();
+          actualizarBotones();
+        }, 4000);
+        document.addEventListener('visibilitychange', async () => {
+          if (document.visibilityState === 'visible' && !ocupado) {
+            await sincronizarHistorial();
+            actualizarBotones();
+          }
+        });
+      }
+
+      // Permite borrar todo el historial desde afuera (botón Borrar Todo)
+      window.reiniciarHistorial = async function () {
+        clearTimeout(temporizadorSnap);
+        pendiente = false;
+        pila = [];
+        indice = -1;
+        versionHist = null;
+        actualizarBotones();
+        if (!modoPruebasActivo()) {
+          try {
+            await supabaseClient
+              .from('historial_cambios')
+              .upsert({ id: 1, datos: { pila: [], indice: -1 }, actualizado_en: new Date().toISOString() });
+          } catch (e) { console.error('Error reiniciando historial:', e); }
+        }
       };
-      setTimeout(iniciarHistorial, 25000); // seguro por si algo falla
-    } else {
-      setTimeout(iniciarHistorial, 4000);
-    }
-  })();
-</script>
+
+      const ocultarOriginal = window.ocultarPantallaSync;
+      if (typeof ocultarOriginal === 'function') {
+        window.ocultarPantallaSync = function () {
+          ocultarOriginal.apply(this, arguments);
+          iniciarHistorial();
+        };
+        setTimeout(iniciarHistorial, 25000); // seguro por si algo falla
+      } else {
+        setTimeout(iniciarHistorial, 4000);
+      }
+    })();
+  </script>
 
 </body>
 
