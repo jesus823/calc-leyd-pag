@@ -2289,7 +2289,10 @@ body.modo-pruebas::after {
           }
         }).then((result) => {
           if (result.isConfirmed) {
-            borrarTodo();
+            (async () => {
+              if (window.reiniciarHistorial) await window.reiniciarHistorial();
+              borrarTodo();
+            })();
           }
         });
       }
@@ -6504,7 +6507,7 @@ body.modo-pruebas::after {
     estilo.textContent = `
       #barraHistorial {
         display: inline-flex; align-items: center; justify-content: center; gap: 14px;
-        margin: -40px 0 4px 2px;
+        margin: -62px 0 1px 2px;
         background: #1a1a1a; border: 2px solid #00E5FF; border-radius: 20px;
         padding: 4px 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
         font-family: Arial, sans-serif;
@@ -6682,6 +6685,23 @@ body.modo-pruebas::after {
         }
       });
     }
+
+    // Permite borrar todo el historial desde afuera (botón Borrar Todo)
+    window.reiniciarHistorial = async function () {
+      clearTimeout(temporizadorSnap);
+      pendiente = false;
+      pila = [];
+      indice = -1;
+      versionHist = null;
+      actualizarBotones();
+      if (!modoPruebasActivo()) {
+        try {
+          await supabaseClient
+            .from('historial_cambios')
+            .upsert({ id: 1, datos: { pila: [], indice: -1 }, actualizado_en: new Date().toISOString() });
+        } catch (e) { console.error('Error reiniciando historial:', e); }
+      }
+    };
 
     const ocultarOriginal = window.ocultarPantallaSync;
     if (typeof ocultarOriginal === 'function') {
