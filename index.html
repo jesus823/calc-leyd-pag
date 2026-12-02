@@ -3769,7 +3769,7 @@ body.modo-pruebas::after {
           await supabaseClient
             .from('estado_actual')
             .upsert({ id: 1, datos: { html, fecha, valores: capturarValoresTabla(), origen: CLIENTE_ID }, actualizado_en: new Date().toISOString() });
-        }, 2000);
+        }, 400);
       }
 
       function generarCopiaTablaHTML() {
@@ -6214,6 +6214,10 @@ body.modo-pruebas::after {
   const CLIENTE_ID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const SEL_CAMPOS_TABLA = "textarea:not(.etiqueta-grande), input[type=tel], input[type=text], input.cantidad2, input.cantidad3, input.cantidad4, input.venta";
   let ultimaVersionRemota = null;
+  let ultimaEscrituraLocal = 0;
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#miTabla')) ultimaEscrituraLocal = Date.now();
+  });
   window.aplicandoRemoto = false;
 
   function modoPruebasActivo() {
@@ -6290,10 +6294,21 @@ body.modo-pruebas::after {
     try {
       const tabla = document.getElementById('miTabla');
       const campos = tabla.querySelectorAll(SEL_CAMPOS_TABLA);
+      const elActivo = document.activeElement;
       campos.forEach((el, i) => {
         if (el.classList.contains('celda-bloqueada')) { el.value = ''; return; }
         const v = (i < valores.length && valores[i] != null) ? String(valores[i]) : '';
-        el.value = v;
+        if (el === elActivo) {
+          // Campo con el cursor: se actualiza solo si el valor remoto es distinto,
+          // conservando la posición del cursor
+          if (el.value !== v) {
+            const pos = el.selectionStart;
+            el.value = v;
+            try { el.setSelectionRange(pos, pos); } catch (e) { }
+          }
+        } else {
+          el.value = v;
+        }
         localStorage.setItem(`input-${i}`, v);
         if (el.classList.contains('cantidad2') || el.classList.contains('cantidad3') ||
           el.classList.contains('cantidad4') || el.classList.contains('venta')) {
@@ -6315,38 +6330,53 @@ body.modo-pruebas::after {
     }
   }
 
+  let trayendoEstado = false;
+  let hayPendienteTraer = false;
+
   async function traerEstadoRemoto(esCargaInicial = false) {
     if (modoPruebasActivo() || window.aplicandoRemoto || modoEdicionTextosActivo || window.imprimiendoAhora) return;
-    if (!esCargaInicial && typeof Swal !== 'undefined' && Swal.isVisible()) return;
+    // Se permite actualizar aunque haya una ventana abierta (los datos de la tabla igual se sincronizan)
+
+    // Si ya hay una descarga en curso, no abrir otra: solo anotar que falta repetir
+    if (trayendoEstado) { hayPendienteTraer = true; return; }
+    trayendoEstado = true;
 
     try {
+      // Pedimos SOLO valores y origen (sin el html pesado)
       const { data, error } = await supabaseClient
         .from('estado_actual')
-        .select('datos, actualizado_en')
+        .select('actualizado_en, valores:datos->valores, origen:datos->>origen')
         .eq('id', 1)
         .maybeSingle();
 
       if (error) { console.error('Error leyendo estado_actual:', error); return; }
 
-      if (!data || !data.datos || !Array.isArray(data.datos.valores)) {
+      if (!data || !Array.isArray(data.valores)) {
         if (esCargaInicial) await subirEstadoActual(); // primera vez: sube lo local
         return;
       }
 
       if (!esCargaInicial) {
         if (data.actualizado_en === ultimaVersionRemota) return;
-        if (data.datos.origen === CLIENTE_ID) { ultimaVersionRemota = data.actualizado_en; return; }
-        const a = document.activeElement;
-        if (a && a.closest && a.closest('#miTabla') && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) {
-          return; // está escribiendo: reintenta en el próximo ciclo
+        if (data.origen === CLIENTE_ID) { ultimaVersionRemota = data.actualizado_en; return; }
+        // Solo se espera si el usuario escribió hace menos de 400 ms
+        if (Date.now() - ultimaEscrituraLocal < 400) {
+          setTimeout(() => traerEstadoRemoto(false), 400);
+          return;
         }
       }
       ultimaVersionRemota = data.actualizado_en;
 
-      if (JSON.stringify(capturarValoresTabla()) === JSON.stringify(data.datos.valores)) return;
-      aplicarValoresRemotos(data.datos.valores);
+      if (JSON.stringify(capturarValoresTabla()) === JSON.stringify(data.valores)) return;
+      aplicarValoresRemotos(data.valores);
     } catch (err) {
       console.error('Error sincronizando estado remoto:', err);
+    } finally {
+      trayendoEstado = false;
+      if (hayPendienteTraer) {
+        hayPendienteTraer = false;
+        traerEstadoRemoto(false);
+      }
     }
   }
 
@@ -6362,7 +6392,19 @@ body.modo-pruebas::after {
       await traerEstadoRemoto(true);
     }
 
-    setInterval(() => traerEstadoRemoto(false), 8000);
+    // Revisión de respaldo cada 3 s (por si Realtime se cae)
+    setInterval(() => traerEstadoRemoto(false), 3000);
+
+    // Aviso instantáneo cuando otro dispositivo guarda
+    try {
+      supabaseClient
+        .channel('estado-actual-rt')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'estado_actual' }, () => {
+          // Pequeño retraso para no chocar con una escritura local en curso
+          setTimeout(() => traerEstadoRemoto(false), 150);
+        })
+        .subscribe();
+    } catch (e) { console.error('Realtime no disponible:', e); }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') traerEstadoRemoto(false);
     });
