@@ -6485,6 +6485,217 @@ body.modo-pruebas::after {
 </script>
 
 
+<script>
+  // ====== HISTORIAL: BOTONES ANTERIOR / SIGUIENTE (hasta 50 cambios) ======
+  (function () {
+    const MAX_CAMBIOS = 50;
+    let pila = [];
+    let indice = -1;
+    let versionHist = null;
+    let aplicandoHistorial = false;
+    let temporizadorSnap = null;
+    let pendiente = false;
+    let listo = false;
+    let ocupado = false;
+    let iniciado = false;
+
+    // ---------- Estilos y botones ----------
+    const estilo = document.createElement('style');
+    estilo.textContent = `
+      #barraHistorial {
+        display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        margin: 2px 0 4px 2px;
+        background: #1a1a1a; border: 2px solid #00E5FF; border-radius: 16px;
+        padding: 2px 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        font-family: Arial, sans-serif;
+      }
+      #barraHistorial button {
+        border: none; border-radius: 12px; padding: 2px 8px;
+        font-weight: bold; font-size: 11px; line-height: 1.4; cursor: pointer; color: #fff;
+        background: linear-gradient(to right, #0D47A1, #64B5F6);
+      }
+      #barraHistorial button:disabled {
+        opacity: 0.3; cursor: not-allowed; filter: grayscale(1);
+      }
+      #barraHistorial .contador-hist {
+        color: #fff; font-size: 9px; font-weight: bold; min-width: 30px; text-align: center;
+      }
+    `;
+    document.head.appendChild(estilo);
+
+    const barra = document.createElement('div');
+    barra.id = 'barraHistorial';
+    barra.innerHTML = `
+      <button type="button" id="btnHistAtras" title="Anterior" disabled>⬅</button>
+      <span class="contador-hist" id="contadorHist">0 / 0</span>
+      <button type="button" id="btnHistAdelante" title="Siguiente" disabled>➡</button>
+    `;
+    // Se coloca justo encima de la tabla (arriba de "$ Total Venta")
+    const tablaPrincipal = document.getElementById('miTabla');
+    tablaPrincipal.parentNode.insertBefore(barra, tablaPrincipal);
+
+    const btnAtras = document.getElementById('btnHistAtras');
+    const btnAdelante = document.getElementById('btnHistAdelante');
+    const contador = document.getElementById('contadorHist');
+
+    function actualizarBotones() {
+      btnAtras.disabled = indice <= 0;
+      btnAdelante.disabled = indice < 0 || indice >= pila.length - 1;
+      contador.textContent = pila.length ? `${indice} / ${pila.length - 1}` : '0 / 0';
+    }
+
+    // ---------- Base de datos ----------
+    async function sincronizarHistorial() {
+      if (modoPruebasActivo()) return;
+      try {
+        const { data: ver } = await supabaseClient
+          .from('historial_cambios')
+          .select('actualizado_en')
+          .eq('id', 1)
+          .maybeSingle();
+
+        if (!ver || ver.actualizado_en === versionHist) return;
+
+        const { data, error } = await supabaseClient
+          .from('historial_cambios')
+          .select('datos, actualizado_en')
+          .eq('id', 1)
+          .maybeSingle();
+
+        if (error) { console.error('Error leyendo historial:', error); return; }
+        if (data && data.datos && Array.isArray(data.datos.pila)) {
+          pila = data.datos.pila;
+          indice = Math.min(Math.max(data.datos.indice ?? pila.length - 1, 0), pila.length - 1);
+          versionHist = data.actualizado_en;
+        }
+      } catch (e) { console.error('Error sincronizando historial:', e); }
+    }
+
+    async function guardarHistorial() {
+      if (modoPruebasActivo()) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('historial_cambios')
+          .upsert({ id: 1, datos: { pila, indice }, actualizado_en: new Date().toISOString() })
+          .select('actualizado_en')
+          .maybeSingle();
+        if (error) { console.error('Error guardando historial:', error); return; }
+        if (data) versionHist = data.actualizado_en;
+      } catch (e) { console.error('Error guardando historial:', e); }
+    }
+
+    // ---------- Registrar cambios ----------
+    async function registrarSnapshot() {
+      if (!listo || aplicandoHistorial || window.aplicandoRemoto) return;
+      if (ocupado) { setTimeout(registrarSnapshot, 500); return; }
+      ocupado = true;
+      try {
+        await sincronizarHistorial();
+
+        const snap = capturarValoresTabla();
+        const actual = pila[indice];
+        if (actual && JSON.stringify(actual) === JSON.stringify(snap)) return;
+
+        // Si estaba "atrás" y se hace un cambio nuevo, se descarta lo que había adelante
+        pila.splice(indice + 1);
+        pila.push(snap);
+        // 50 cambios hacia atrás = 51 estados guardados
+        while (pila.length > MAX_CAMBIOS + 1) pila.shift();
+        indice = pila.length - 1;
+
+        await guardarHistorial();
+      } finally {
+        ocupado = false;
+        actualizarBotones();
+      }
+    }
+
+    // ---------- Anterior / Siguiente ----------
+    async function moverHistorial(delta) {
+      if (ocupado) return;
+
+      // Si escribió algo hace menos de 1 s, se guarda antes de moverse
+      if (pendiente) {
+        clearTimeout(temporizadorSnap);
+        pendiente = false;
+        await registrarSnapshot();
+      }
+
+      ocupado = true;
+      try {
+        await sincronizarHistorial();
+
+        const nuevo = indice + delta;
+        if (nuevo < 0 || nuevo >= pila.length) return;
+        indice = nuevo;
+
+        aplicandoHistorial = true;
+        try {
+          aplicarValoresRemotos(pila[indice]);
+        } finally {
+          aplicandoHistorial = false;
+        }
+
+        ultimaEscrituraLocal = Date.now();
+        await subirEstadoActual();   // para que los otros dispositivos también vean el cambio
+        await guardarHistorial();
+      } finally {
+        ocupado = false;
+        actualizarBotones();
+      }
+    }
+
+    btnAtras.addEventListener('click', () => moverHistorial(-1));
+    btnAdelante.addEventListener('click', () => moverHistorial(1));
+
+    // ---------- Detectar que el usuario cambió algo ----------
+    document.addEventListener('input', (e) => {
+      if (!listo || aplicandoHistorial || window.aplicandoRemoto) return;
+      if (!e.target.closest || !e.target.closest('#miTabla')) return;
+      pendiente = true;
+      clearTimeout(temporizadorSnap);
+      temporizadorSnap = setTimeout(() => {
+        pendiente = false;
+        registrarSnapshot();
+      }, 1000);
+    });
+
+    // ---------- Arranque (cuando ya terminó la sincronización inicial) ----------
+    async function iniciarHistorial() {
+      if (iniciado) return;
+      iniciado = true;
+      await sincronizarHistorial();
+      listo = true;
+      await registrarSnapshot();
+      actualizarBotones();
+
+      // Revisa si otro dispositivo cambió el historial
+      setInterval(async () => {
+        if (ocupado || pendiente || aplicandoHistorial) return;
+        await sincronizarHistorial();
+        actualizarBotones();
+      }, 4000);
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible' && !ocupado) {
+          await sincronizarHistorial();
+          actualizarBotones();
+        }
+      });
+    }
+
+    const ocultarOriginal = window.ocultarPantallaSync;
+    if (typeof ocultarOriginal === 'function') {
+      window.ocultarPantallaSync = function () {
+        ocultarOriginal.apply(this, arguments);
+        iniciarHistorial();
+      };
+      setTimeout(iniciarHistorial, 25000); // seguro por si algo falla
+    } else {
+      setTimeout(iniciarHistorial, 4000);
+    }
+  })();
+</script>
+
 </body>
 
 </html>
