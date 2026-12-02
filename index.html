@@ -184,7 +184,22 @@
       }
     }
 
-    .gris-fijo {
+    body.modo-pruebas { background-color: #0a1f44 !important; }
+body.modo-pruebas::after {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  border: 8px dashed #00E5FF; pointer-events: none; z-index: 1000;
+}
+#bannerModoPruebas {
+  position: fixed; bottom: 14px; left: 14px; z-index: 1001;
+  background: #00E5FF; color: #000; font-weight: bold; font-size: 14px;
+  padding: 8px 14px; border-radius: 20px; display: flex; gap: 10px; align-items: center;
+  font-family: Arial, sans-serif; box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+}
+#bannerModoPruebas button {
+  border: none; border-radius: 12px; background: #B71C1C; color: #fff;
+  font-weight: bold; padding: 4px 10px; cursor: pointer;
+}
+.gris-fijo {
       background-color: #1c1c1c !important;
     }
 
@@ -2049,6 +2064,7 @@
         if (typeof aplicarTextosEditados === 'function') {
           aplicarTextosEditados();
           sincronizarTextosDesdeSupabase();
+          iniciarSincronizacionRemota();
         }
 
         document.querySelectorAll("input.cantidad").forEach(input => {
@@ -2061,16 +2077,21 @@
         const respaldo = {};
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
-          if (key === 'respaldo-borrado-todo') continue;
+          if (key === 'respaldo-borrado-todo' || key === 'pruebas-backup' || key === 'modoPruebas' || key === 'forzar-subir-local') continue;
           respaldo[key] = localStorage.getItem(key);
         }
         const fechaRespaldo = new Date().toISOString();
 
         const textosPermanentes = respaldo['textosEditadosCeldas'];
+        const flagPruebas = localStorage.getItem('modoPruebas');
+        const backupPruebas = localStorage.getItem('pruebas-backup');
         localStorage.clear();
         if (textosPermanentes) localStorage.setItem('textosEditadosCeldas', textosPermanentes);
         localStorage.setItem('respaldo-borrado-todo', JSON.stringify({ fecha: fechaRespaldo, datos: respaldo }));
         localStorage.removeItem('respaldo-ya-restaurado');
+        if (flagPruebas) localStorage.setItem('modoPruebas', flagPruebas);
+        if (backupPruebas) localStorage.setItem('pruebas-backup', backupPruebas);
+        if (!flagPruebas) localStorage.setItem('forzar-subir-local', '1');
 
         location.reload();
       }
@@ -2143,6 +2164,7 @@
               });
               localStorage.removeItem('respaldo-borrado-todo');
               localStorage.setItem('respaldo-ya-restaurado', '1');
+              if (!modoPruebasActivo()) localStorage.setItem('forzar-subir-local', '1');
               location.reload();
             });
           }
@@ -2195,6 +2217,7 @@
           if (celdaResultado) celdaResultado.textContent = '';
 
           localStorage.setItem(idLoteria, '');
+          sincronizarEstadoActual();
         }
 
         const campos = document.querySelectorAll("textarea:not(.etiqueta-grande), input[type=tel], input[type=text], input.cantidad2, input.cantidad3, input.cantidad4, input.venta");
@@ -2248,6 +2271,7 @@
           const celdaValor = celdas[3]?.querySelector('textarea');
           if (celdaCantidad) celdaCantidad.value = '';
           if (celdaValor) celdaValor.value = '';
+          sincronizarEstadoActual();
         }
 
         const campos = document.querySelectorAll("textarea:not(.etiqueta-grande), input[type=tel], input[type=text], input.cantidad2, input.cantidad3, input.cantidad4, input.venta");
@@ -2669,6 +2693,10 @@
         });
       }
       function abrirModoProgramador() {
+        const textoBotonPruebas = modoPruebasActivo() ? '🚪 Salir del Modo Pruebas' : '🧪 Pruebas';
+        const colorBotonPruebas = modoPruebasActivo()
+          ? 'linear-gradient(to right, #B71C1C, #FF7961)'
+          : 'linear-gradient(to right, #00ACC1, #80DEEA)';
         const textoBotonRaspas = infoRaspasActiva ? '🙈 Desactivar Info Raspas' : ' Activar Info Raspas';
         const colorBotonRaspas = infoRaspasActiva
           ? 'linear-gradient(to right, #00695C, #4DB6AC)'
@@ -2677,6 +2705,11 @@
         Swal.fire({
           title: '🛠️ Programador',
           html: `
+            <div style="text-align:left;">
+             <button type="button" id="btnPruebasProg" style="margin-top:20px; width:100%; padding:16px 10px; min-height:52px; border:none; border-radius:6px; background: ${colorBotonPruebas}; color: black; font-weight: bold; font-size: 15px; cursor: pointer;">
+    ${textoBotonPruebas}
+</button>
+            </div>
             <div style="text-align:left;">
              <button type="button" id="btnEdicionRaspas" style="margin-top:20px; width:100%; padding:16px 10px; min-height:52px; border:none; border-radius:6px; background: linear-gradient(to right, #1565C0, #64B5F6); color: white; font-weight: bold; font-size: 15px; cursor: pointer;">
     📝 Edicion Raspas
@@ -2703,6 +2736,18 @@
             const btnSalirProg = Swal.getDenyButton();
             if (btnSalirProg) btnSalirProg.style.marginTop = '28px';
             agregarBotonAtras(() => abrirPanelAdmin());
+
+            document.getElementById('btnPruebasProg').addEventListener('click', () => {
+              if (modoPruebasActivo()) {
+                Swal.close();
+                salirModoPruebas();
+              } else {
+                mostrarModalPassword('Confirmar acción', 'Digita la Contraseña para ACTIVAR el Modo Pruebas', async () => {
+                  Swal.close();
+                  await activarModoPruebas();
+                });
+              }
+            });
 
             document.getElementById('btnEdicionRaspas').addEventListener('click', () => {
               Swal.close();
@@ -3554,6 +3599,7 @@
       const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
       async function guardarRegistroImpresion(fechaTicket, contenidoHTML, tipoRegistro) {
+        if (modoPruebasActivo()) return;
         try {
           // Buscamos el último registro guardado
           const { data: ultimo, error: errorUltimo } = await supabaseClient
@@ -3673,6 +3719,7 @@
       }
 
       async function guardarTodosLosJuegosSupabase(listaJuegos, valores) {
+        if (modoPruebasActivo()) return true;
         const { error: errorBorrado } = await supabaseClient
           .from('juegos_config')
           .delete()
@@ -3713,6 +3760,7 @@
 
       let temporizadorSync = null;
       function sincronizarEstadoActual() {
+        if (modoPruebasActivo() || window.aplicandoRemoto) return;
         clearTimeout(temporizadorSync);
         temporizadorSync = setTimeout(async () => {
           const html = generarCopiaTablaHTML();
@@ -3720,7 +3768,7 @@
 
           await supabaseClient
             .from('estado_actual')
-            .upsert({ id: 1, datos: { html, fecha, valores: capturarValoresTabla() }, actualizado_en: new Date().toISOString() });
+            .upsert({ id: 1, datos: { html, fecha, valores: capturarValoresTabla(), origen: CLIENTE_ID }, actualizado_en: new Date().toISOString() });
         }, 2000);
       }
 
@@ -3796,7 +3844,7 @@
 
       function capturarValoresTabla() {
         const campos = document.querySelectorAll("textarea:not(.etiqueta-grande), input[type=tel], input[type=text], input.cantidad2, input.cantidad3, input.cantidad4, input.venta");
-        return Array.from(campos).map(el => el.value);
+        return Array.from(campos).filter(el => el.closest('#miTabla')).map(el => el.value);
       }
 
       function restaurarValoresTabla(valores) {
@@ -3836,6 +3884,7 @@
       }
 
       async function crearRespaldoExcelManual() {
+        if (modoPruebasActivo()) { Swal.fire({ title: 'Modo Pruebas', text: 'No se crean respaldos mientras estás en pruebas.', icon: 'info' }); return; }
         try {
           const html = generarCopiaTablaHTML();
           const fechaDatos = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
@@ -5746,6 +5795,7 @@
     }
 
     async function guardarTextosEnSupabase(cambios) {
+      if (modoPruebasActivo()) return true;
       try {
         const ahora = new Date().toISOString();
         const subir = cambios
@@ -6052,6 +6102,7 @@
     }
 
     async function guardarTodasLasLoteriasSupabase(lista) {
+      if (modoPruebasActivo()) return true;
       const { error: errorBorrado } = await supabaseClient
         .from('loterias_config')
         .delete()
@@ -6158,6 +6209,165 @@
       salirModoEdicionTextos();
     }
   </script>
+<script>
+  // ====== SINCRONIZACIÓN ENTRE DISPOSITIVOS + MODO PRUEBAS ======
+  const CLIENTE_ID = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const SEL_CAMPOS_TABLA = "textarea:not(.etiqueta-grande), input[type=tel], input[type=text], input.cantidad2, input.cantidad3, input.cantidad4, input.venta";
+  let ultimaVersionRemota = null;
+  window.aplicandoRemoto = false;
+
+  function modoPruebasActivo() {
+    return localStorage.getItem('modoPruebas') === '1';
+  }
+
+  function aplicarEstiloModoPruebas() {
+    const activo = modoPruebasActivo();
+    document.body.classList.toggle('modo-pruebas', activo);
+    let banner = document.getElementById('bannerModoPruebas');
+    if (activo && !banner) {
+      banner = document.createElement('div');
+      banner.id = 'bannerModoPruebas';
+      banner.innerHTML = '🧪 MODO PRUEBAS: no se guarda nada <button type="button" id="btnSalirPruebasBanner">Salir</button>';
+      document.body.appendChild(banner);
+      document.getElementById('btnSalirPruebasBanner').addEventListener('click', salirModoPruebas);
+    } else if (!activo && banner) {
+      banner.remove();
+    }
+  }
+
+  async function activarModoPruebas() {
+    // 1) Subir lo real que haya pendiente antes de entrar a pruebas
+    try { await subirEstadoActual(); } catch (e) { console.error(e); }
+    clearTimeout(temporizadorSync);
+
+    // 2) Copia de seguridad de lo real
+    const copia = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k === 'pruebas-backup' || k === 'modoPruebas' || k === 'forzar-subir-local') continue;
+      copia[k] = localStorage.getItem(k);
+    }
+    localStorage.setItem('pruebas-backup', JSON.stringify({ fecha: new Date().toISOString(), datos: copia }));
+    localStorage.setItem('modoPruebas', '1');
+    aplicarEstiloModoPruebas();
+    mostrarToastExito('Modo Pruebas activado');
+  }
+
+  function salirModoPruebas() {
+    Swal.fire({
+      title: '¿Salir del Modo Pruebas?',
+      text: 'Se descarta lo que hiciste en pruebas y vuelve la información real.',
+      icon: 'question',
+      showCancelButton: true,
+      reverseButtons: true,
+      confirmButtonText: 'Sí, salir',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33'
+    }).then((r) => {
+      if (!r.isConfirmed) return;
+      let bk = null;
+      try { bk = JSON.parse(localStorage.getItem('pruebas-backup')); } catch (e) { }
+      localStorage.clear();
+      if (bk && bk.datos) Object.keys(bk.datos).forEach(k => localStorage.setItem(k, bk.datos[k]));
+      location.reload(); // al recargar baja de nuevo lo real desde Supabase
+    });
+  }
+
+  async function subirEstadoActual() {
+    if (window.aplicandoRemoto || modoPruebasActivo()) return;
+    clearTimeout(temporizadorSync);
+    const html = generarCopiaTablaHTML();
+    const fecha = new Date().toLocaleDateString('sv-SE');
+    await supabaseClient
+      .from('estado_actual')
+      .upsert({ id: 1, datos: { html, fecha, valores: capturarValoresTabla(), origen: CLIENTE_ID }, actualizado_en: new Date().toISOString() });
+  }
+
+  function aplicarValoresRemotos(valores) {
+    if (!Array.isArray(valores)) return;
+    window.aplicandoRemoto = true;
+    try {
+      const tabla = document.getElementById('miTabla');
+      const campos = tabla.querySelectorAll(SEL_CAMPOS_TABLA);
+      campos.forEach((el, i) => {
+        if (el.classList.contains('celda-bloqueada')) { el.value = ''; return; }
+        const v = (i < valores.length && valores[i] != null) ? String(valores[i]) : '';
+        el.value = v;
+        localStorage.setItem(`input-${i}`, v);
+        if (el.classList.contains('cantidad2') || el.classList.contains('cantidad3') ||
+          el.classList.contains('cantidad4') || el.classList.contains('venta')) {
+          el.dataset.valor = v.replace(/\D/g, '') || '0';
+        }
+      });
+
+      for (let i = 1; i <= 58; i++) calcularResultado(i);
+      sumarInputsImpares();
+      if (typeof sumarConteoBilletes === 'function') sumarConteoBilletes();
+      calcularTotales();
+
+      document.querySelectorAll("td[class^='r']").forEach((c, i) => {
+        localStorage.setItem(`td-${i}`, c.textContent.trim());
+      });
+      actualizarVistaPreviaSiActiva();
+    } finally {
+      window.aplicandoRemoto = false;
+    }
+  }
+
+  async function traerEstadoRemoto(esCargaInicial = false) {
+    if (modoPruebasActivo() || window.aplicandoRemoto || modoEdicionTextosActivo || window.imprimiendoAhora) return;
+    if (!esCargaInicial && typeof Swal !== 'undefined' && Swal.isVisible()) return;
+
+    try {
+      const { data, error } = await supabaseClient
+        .from('estado_actual')
+        .select('datos, actualizado_en')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (error) { console.error('Error leyendo estado_actual:', error); return; }
+
+      if (!data || !data.datos || !Array.isArray(data.datos.valores)) {
+        if (esCargaInicial) await subirEstadoActual(); // primera vez: sube lo local
+        return;
+      }
+
+      if (!esCargaInicial) {
+        if (data.actualizado_en === ultimaVersionRemota) return;
+        if (data.datos.origen === CLIENTE_ID) { ultimaVersionRemota = data.actualizado_en; return; }
+        const a = document.activeElement;
+        if (a && a.closest && a.closest('#miTabla') && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) {
+          return; // está escribiendo: reintenta en el próximo ciclo
+        }
+      }
+      ultimaVersionRemota = data.actualizado_en;
+
+      if (JSON.stringify(capturarValoresTabla()) === JSON.stringify(data.datos.valores)) return;
+      aplicarValoresRemotos(data.datos.valores);
+    } catch (err) {
+      console.error('Error sincronizando estado remoto:', err);
+    }
+  }
+
+  async function iniciarSincronizacionRemota() {
+    aplicarEstiloModoPruebas();
+    if (modoPruebasActivo()) return;
+
+    if (localStorage.getItem('forzar-subir-local') === '1') {
+      // venimos de "Borrar Todo" o "Restaurar": lo local es lo correcto, se sube
+      localStorage.removeItem('forzar-subir-local');
+      await subirEstadoActual();
+    } else {
+      await traerEstadoRemoto(true);
+    }
+
+    setInterval(() => traerEstadoRemoto(false), 8000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') traerEstadoRemoto(false);
+    });
+  }
+</script>
 </body>
 
 </html>
